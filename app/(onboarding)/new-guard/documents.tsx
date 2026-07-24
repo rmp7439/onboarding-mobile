@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ScrollView,
   Platform,
   ActivityIndicator,
@@ -18,7 +17,6 @@ import {
   mapEmployeeData,
   mapDocumentType,
 } from "../../../src/utils/dataMappers";
-import { DocumentItem } from "../../../src/types/Document";
 import { colors, spacing, typography, radius } from "../../../src/theme";
 import { RecentEmployeeStore } from "../../../src/utils/RecentEmployeeStore";
 import {
@@ -27,22 +25,86 @@ import {
   error as errorHaptic,
 } from "../../../src/utils/haptics";
 
-const INITIAL_DOCUMENTS: DocumentItem[] = [
-  { id: "aadhaar", title: "Aadhaar Card", uri: null, filename: null, required: true },
-  { id: "pan", title: "PAN Card", uri: null, filename: null, required: false },
-  { id: "driving", title: "Driving Licence", uri: null, filename: null, required: false },
-  { id: "bank", title: "Bank Passbook", uri: null, filename: null, required: false },
-  { id: "education", title: "Education Proof", uri: null, filename: null, required: false },
-  { id: "voter", title: "Voter ID Card", uri: null, filename: null, required: false },
-  { id: "discharge", title: "Discharge Book", uri: null, filename: null, required: false },
+interface DocumentSlot {
+  id: string;
+  label: string;
+  uri: string | null;
+  filename: string | null;
+}
+
+interface DocumentGroup {
+  id: string;
+  title: string;
+  required: boolean;
+  slots: DocumentSlot[];
+}
+
+const INITIAL_DOCUMENTS: DocumentGroup[] = [
+  {
+    id: "aadhaar",
+    title: "Aadhaar Card",
+    required: true,
+    slots: [
+      { id: "aadhaar_front", label: "Front Image", uri: null, filename: null },
+      { id: "aadhaar_back", label: "Back Image", uri: null, filename: null },
+    ],
+  },
+  {
+    id: "pan",
+    title: "PAN Card",
+    required: false,
+    slots: [{ id: "pan_main", label: "", uri: null, filename: null }],
+  },
+  {
+    id: "voter",
+    title: "Voter ID",
+    required: false,
+    slots: [
+      { id: "voter_front", label: "Front Image", uri: null, filename: null },
+      { id: "voter_back", label: "Back Image", uri: null, filename: null },
+    ],
+  },
+  {
+    id: "driving",
+    title: "Driving Licence",
+    required: false,
+    slots: [
+      { id: "driving_front", label: "Front Image", uri: null, filename: null },
+      { id: "driving_back", label: "Back Image", uri: null, filename: null },
+    ],
+  },
+  {
+    id: "discharge",
+    title: "Discharge Book",
+    required: false,
+    slots: [
+      { id: "discharge_1", label: "Page 1", uri: null, filename: null },
+      { id: "discharge_2", label: "Page 2", uri: null, filename: null },
+      { id: "discharge_3", label: "Page 3", uri: null, filename: null },
+      { id: "discharge_4", label: "Page 4", uri: null, filename: null },
+      { id: "discharge_5", label: "Page 5", uri: null, filename: null },
+    ],
+  },
+  {
+    id: "bank",
+    title: "Bank Passbook",
+    required: false,
+    slots: [{ id: "bank_main", label: "", uri: null, filename: null }],
+  },
+  {
+    id: "education",
+    title: "Education Proof",
+    required: false,
+    slots: [{ id: "education_main", label: "", uri: null, filename: null }],
+  },
 ];
 
 export default function DocumentsScreen() {
   const router = useRouter();
   const { data, updateData, resetData } = useOnboarding();
   const { openPicker, PickerComponent } = useImagePickerAction();
-  
-  const [documents, setDocuments] = useState<DocumentItem[]>(INITIAL_DOCUMENTS);
+
+  const [documents, setDocuments] = useState<DocumentGroup[]>(INITIAL_DOCUMENTS);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [registeredEmployeeId, setRegisteredEmployeeId] = useState<string | null>(null);
@@ -52,30 +114,46 @@ export default function DocumentsScreen() {
   useEffect(() => {
     if (data.isEditMode && data.existingDocuments && data.existingDocuments.length > 0) {
       const backendToFrontendMap: Record<string, string> = {
-        AADHAAR: "aadhaar", PAN: "pan", DRIVING_LICENSE: "driving",
-        BANK_PASSBOOK: "bank", EDUCATION: "education", VOTER_ID: "voter", DISCHARGE_BOOK: "discharge",
+        AADHAAR: "aadhaar",
+        PAN: "pan",
+        DRIVING_LICENSE: "driving",
+        BANK_PASSBOOK: "bank",
+        EDUCATION: "education",
+        VOTER_ID: "voter",
+        DISCHARGE_BOOK: "discharge",
       };
       const existingIds = data.existingDocuments.map((type) => backendToFrontendMap[type]);
 
       setDocuments((prev) =>
-        prev.map((doc) =>
-          existingIds.includes(doc.id) && !doc.uri
-            ? { ...doc, uri: "EXISTING", filename: "Previously Uploaded" }
-            : doc,
-        ),
+        prev.map((group) => {
+          if (existingIds.includes(group.id)) {
+            return {
+              ...group,
+              slots: group.slots.map((slot) =>
+                !slot.uri ? { ...slot, uri: "EXISTING", filename: "Previously Uploaded" } : slot
+              ),
+            };
+          }
+          return group;
+        })
       );
     }
   }, [data.isEditMode, data.existingDocuments]);
 
-  const handlePickImage = (id: string, uri: string, filename: string) => {
+  const handlePickImage = (groupId: string, slotId: string, uri: string, filename: string) => {
     setErrorText(null);
-    setDocuments((prev) => prev.map((doc) => doc.id === id ? { ...doc, uri, filename } : doc));
-  };
-
-  const handleRemove = (id: string) => {
-    lightImpact();
     setDocuments((prev) =>
-      prev.map((doc) => doc.id === id ? { ...doc, uri: null, filename: null } : doc),
+      prev.map((group) => {
+        if (group.id === groupId) {
+          return {
+            ...group,
+            slots: group.slots.map((slot) =>
+              slot.id === slotId ? { ...slot, uri, filename } : slot
+            ),
+          };
+        }
+        return group;
+      })
     );
   };
 
@@ -92,10 +170,10 @@ export default function DocumentsScreen() {
 
       if (data.isEditMode && data.editEmployeeId) {
         empId = data.editEmployeeId;
-        await api.updateEmployee(empId, mappedData); 
+        await api.updateEmployee(empId, mappedData);
       } else {
         if (!empId) {
-          const result = await api.registerEmployee(mappedData); 
+          const result = await api.registerEmployee(mappedData);
           empId = result.id;
           setRegisteredEmployeeId(empId);
           await RecentEmployeeStore.saveId(result.id);
@@ -107,24 +185,34 @@ export default function DocumentsScreen() {
         setIsSelfieUploaded(true);
       }
 
-      const docsToUpload = documents.filter((doc) => doc.uri !== null && doc.uri !== "EXISTING");
-      for (let i = 0; i < docsToUpload.length; i++) {
-        const doc = docsToUpload[i];
-        if (completedDocUploads.includes(doc.id)) continue;
+      const allSlots = documents.flatMap((g) => g.slots.map((s) => ({ ...s, groupId: g.id })));
+      const docsToUpload = allSlots.filter((slot) => slot.uri !== null && slot.uri !== "EXISTING");
 
-        const docType = mapDocumentType(doc.id);
-        await api.uploadDocument(empId!, docType, doc.uri!);
-        setCompletedDocUploads((prev) => [...prev, doc.id]);
+      for (let i = 0; i < docsToUpload.length; i++) {
+        const slot = docsToUpload[i];
+        if (completedDocUploads.includes(slot.id)) continue;
+
+        const docType = mapDocumentType(slot.groupId);
+        await api.uploadDocument(empId!, docType, slot.uri!);
+        setCompletedDocUploads((prev) => [...prev, slot.id]);
       }
 
-      const finalDocNames = documents.filter((d) => d.uri !== null).map((doc) => doc.title);
+      const finalDocNames = documents
+        .filter((g) => g.slots.some((s) => s.uri !== null))
+        .map((g) => g.title);
       updateData({ uploadedDocuments: finalDocNames });
 
       success();
 
       if (data.isEditMode) {
         Alert.alert("Success", "Application resubmitted successfully.", [
-          { text: "OK", onPress: () => { resetData(); router.replace("/(onboarding)/home"); } },
+          {
+            text: "OK",
+            onPress: () => {
+              resetData();
+              router.replace("/(onboarding)/home");
+            },
+          },
         ]);
       } else {
         router.push("/(onboarding)/new-guard/success");
@@ -142,107 +230,80 @@ export default function DocumentsScreen() {
         <View style={styles.loadingContent}>
           <ActivityIndicator size="large" color={colors.primary} style={styles.loaderIcon} />
           <Text style={styles.loadingTitle}>Uploading documents...</Text>
-          <Text style={styles.loadingSubtitle}>Please wait while your documents are being uploaded.</Text>
+          <Text style={styles.loadingSubtitle}>
+            Please wait while your documents are being uploaded.
+          </Text>
         </View>
       </Screen>
     );
   }
 
-  const requiredDocs = documents.filter((doc) => doc.required);
-  const optionalDocs = documents.filter((doc) => !doc.required);
-  const isContinueEnabled = requiredDocs.every((doc) => doc.uri !== null);
+  const requiredGroups = documents.filter((g) => g.required);
+  const optionalGroups = documents.filter((g) => !g.required);
 
-  const renderDocumentRow = (doc: DocumentItem, index: number, total: number) => {
-    const isLast = index === total - 1;
-    const isExisting = doc.uri === "EXISTING";
+  const isContinueEnabled = requiredGroups.every((g) =>
+    g.slots.every((s) => s.uri !== null)
+  );
 
-    return (
-      <View key={doc.id} style={[styles.rowContainer, !isLast && styles.rowBorder]}>
-        <View style={styles.rowHeader}>
-          <Text style={styles.docTitle}>{doc.title}</Text>
-          {doc.uri ? (
-            <View style={styles.uploadedBadge}>
-              <Text style={styles.uploadedBadgeText}>✓ Attached</Text>
+  const renderDocumentGroup = (group: DocumentGroup) => (
+    <Card key={group.id} style={styles.groupCard}>
+      <View style={styles.groupHeader}>
+        <Text style={styles.groupTitle}>{group.title}</Text>
+        {group.required && <Text style={styles.requiredBadge}>Required</Text>}
+      </View>
+
+      {group.slots.map((slot, index) => {
+        const isLast = index === group.slots.length - 1;
+        return (
+          <View key={slot.id} style={[styles.slotContainer, !isLast && styles.slotBorder]}>
+            <View style={styles.slotHeaderRow}>
+              {slot.label ? <Text style={styles.slotLabel}>{slot.label}</Text> : <View />}
+              {slot.uri ? (
+                <Text style={styles.statusUploaded}>✓ Uploaded</Text>
+              ) : (
+                <Text style={styles.statusNotUploaded}>○ Not Uploaded</Text>
+              )}
             </View>
-          ) : (
-            <Text style={[styles.optionalText, doc.required && styles.requiredText]}>
-              {doc.required ? "Required" : "Optional"}
-            </Text>
-          )}
-        </View>
 
-        {!doc.uri ? (
-          <View style={styles.actionContainer}>
             <Button
-              title="Upload"
-              variant="outline"
+              title={slot.uri ? "Replace" : "Upload"}
+              variant={slot.uri ? "outline" : "primary"}
               disabled={isSubmitting}
               onPress={() => {
                 lightImpact();
-                openPicker('document', (uri, filename) => handlePickImage(doc.id, uri, filename));
+                openPicker("document", (uri, filename) =>
+                  handlePickImage(group.id, slot.id, uri, filename)
+                );
               }}
-              style={styles.actionButton}
+              style={styles.actionBtn}
             />
           </View>
-        ) : (
-          <View style={styles.attachmentContainer}>
-            
-            <TouchableOpacity 
-              activeOpacity={0.7}
-              disabled={isSubmitting}
-              onPress={() => {
-                lightImpact();
-                openPicker('document', (uri, filename) => handlePickImage(doc.id, uri, filename));
-              }}
-              style={styles.successBox}
-            >
-              <View style={styles.successIconWrapper}>
-                <Text style={styles.successIcon}>✓</Text>
-              </View>
-              <View style={styles.fileDetails}>
-                <Text style={styles.successTitle}>Document Attached</Text>
-                <Text
-                  style={[styles.filenameText, isExisting && { fontStyle: "italic", opacity: 0.8 }]}
-                  numberOfLines={1}
-                  ellipsizeMode="middle"
-                >
-                  {doc.filename || "Attached"}
-                </Text>
-              </View>
-              <Text style={styles.replaceHint}>Tap to replace</Text>
-            </TouchableOpacity>
-
-            <View style={styles.cardActionRow}>
-              <Button
-                title="Remove Document"
-                variant="outline"
-                disabled={isSubmitting}
-                onPress={() => handleRemove(doc.id)}
-                style={styles.fullBtn}
-              />
-            </View>
-          </View>
-        )}
-      </View>
-    );
-  };
+        );
+      })}
+    </Card>
+  );
 
   return (
     <Screen scrollable={false} style={styles.container}>
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <SectionTitle title="Required Document" style={styles.sectionHeader} />
-        <Card style={styles.listCard}>
-          {requiredDocs.map((doc, index) => renderDocumentRow(doc, index, requiredDocs.length))}
-        </Card>
-        {optionalDocs.length > 0 && (
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <SectionTitle title="Required Documents" style={styles.sectionHeader} />
+        {requiredGroups.map(renderDocumentGroup)}
+
+        {optionalGroups.length > 0 && (
           <>
-            <SectionTitle title="Additional Documents" style={[styles.sectionHeader, styles.marginTop]} />
-            <Card style={styles.listCard}>
-              {optionalDocs.map((doc, index) => renderDocumentRow(doc, index, optionalDocs.length))}
-            </Card>
+            <SectionTitle
+              title="Additional Documents"
+              style={[styles.sectionHeader, styles.marginTop]}
+            />
+            {optionalGroups.map(renderDocumentGroup)}
           </>
         )}
       </ScrollView>
+
       <View style={styles.footer}>
         {errorText ? <Text style={styles.errorBanner}>{errorText}</Text> : null}
         <Button
@@ -267,99 +328,62 @@ const styles = StyleSheet.create({
   },
   sectionHeader: { marginBottom: spacing.sm },
   marginTop: { marginTop: spacing.xl },
-  listCard: {
-    padding: 0,
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.05)",
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    elevation: 1,
-    overflow: "hidden",
+  
+  groupCard: {
+    padding: spacing.md,
+    marginBottom: spacing.md,
   },
-  rowContainer: { padding: spacing.lg },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  rowHeader: {
+  groupHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingBottom: spacing.sm,
+  },
+  groupTitle: {
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+  },
+  requiredBadge: {
+    fontSize: typography.fontSize.xs,
+    color: colors.error,
+    fontWeight: typography.fontWeight.bold,
+    textTransform: "uppercase",
+  },
+  
+  slotContainer: {
+    paddingVertical: spacing.md,
+  },
+  slotBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.05)",
+  },
+  slotHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: spacing.sm,
   },
-  docTitle: {
+  slotLabel: {
     fontSize: typography.fontSize.md,
     fontWeight: typography.fontWeight.semibold,
-    color: colors.text,
+    color: colors.textSecondary,
   },
-  optionalText: {
+  statusUploaded: {
+    color: "#166534",
+    fontWeight: typography.fontWeight.bold,
     fontSize: typography.fontSize.sm,
+  },
+  statusNotUploaded: {
     color: colors.textSecondary,
     fontWeight: typography.fontWeight.medium,
-  },
-  requiredText: { color: colors.error },
-  uploadedBadge: {
-    backgroundColor: "#F0FDF4",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: "#DCFCE7",
-  },
-  uploadedBadgeText: {
-    color: "#166534",
-    fontSize: 10,
-    fontWeight: typography.fontWeight.bold,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  actionContainer: { marginTop: spacing.xs },
-  actionButton: { height: 44 },
-  attachmentContainer: { marginTop: spacing.xs },
-  
-  // Fast Success Area Styling
-  successBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F0FDF4", // Light green background
-    padding: spacing.md,
-    borderRadius: radius.md,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: "#DCFCE7",
-  },
-  successIconWrapper: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#22C55E",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  successIcon: {
-    color: "#FFF",
-    fontSize: 18,
-    fontWeight: typography.fontWeight.bold,
-  },
-  fileDetails: { flex: 1, marginLeft: spacing.md },
-  successTitle: {
     fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.bold,
-    color: "#166534",
   },
-  filenameText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
-    color: "#15803D",
-    marginTop: 2,
-  },
-  replaceHint: {
-    fontSize: typography.fontSize.xs,
-    color: "#166534",
-    opacity: 0.8,
-    marginLeft: spacing.sm,
-  },
-  cardActionRow: { flexDirection: "row", justifyContent: "space-between" },
-  fullBtn: { flex: 1, height: 40 },
+  actionBtn: { height: 44, width: "100%" },
+  
   footer: {
     paddingTop: spacing.md,
     paddingBottom: Platform.OS === "ios" ? spacing.xl : spacing.lg,
