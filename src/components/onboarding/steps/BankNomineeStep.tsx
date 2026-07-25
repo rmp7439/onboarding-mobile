@@ -1,8 +1,10 @@
-import React, { useRef } from "react";
-import { View, TextInput } from "react-native";
-import { Input } from "../../index";
+import React, { useRef, useState, useEffect } from "react";
+import { View, TextInput, ActivityIndicator, Text } from "react-native";
+import { Input, SearchableDropdown } from "../../index";
 import { FormSection } from "../FormSection";
 import { EmployeeFormData } from "../../../types/EmployeeForm";
+import { api } from "../../../api/apiClient";
+import { colors, spacing, typography } from "../../../theme";
 
 interface StepProps {
   formData: EmployeeFormData;
@@ -11,10 +13,32 @@ interface StepProps {
 }
 
 export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, updateField, errors }: StepProps) {
-  const bankNameRef = useRef<TextInput>(null);
   const accNumRef = useRef<TextInput>(null);
   const ifscRef = useRef<TextInput>(null);
   const micrRef = useRef<TextInput>(null);
+
+  const [banks, setBanks] = useState<{label: string, value: string}[]>([]);
+  const [loadingBanks, setLoadingBanks] = useState(true);
+  const [bankError, setBankError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isActive = true;
+    api.getBanks()
+      .then((data: any[]) => {
+        if (isActive) {
+          setBanks(data.map(b => ({ label: b.name, value: b.name })));
+          setLoadingBanks(false);
+        }
+      })
+      .catch((err) => {
+        console.error("Bank Fetch Error:", err);
+        if (isActive) {
+          setBankError(err.message);
+          setLoadingBanks(false);
+        }
+      });
+    return () => { isActive = false; };
+  }, []);
 
   return (
     <View>
@@ -24,21 +48,29 @@ export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, u
           value={formData.accountHolderName}
           error={errors.accountHolderName}
           onChangeText={(text) => updateField("accountHolderName", text)}
-          returnKeyType="next"
-          onSubmitEditing={() => bankNameRef.current?.focus()}
-          submitBehavior="submit"
+          returnKeyType="done"
         />
 
-        <Input
-          ref={bankNameRef}
-          label="Bank Name"
-          value={formData.bankName}
-          error={errors.bankName}
-          onChangeText={(text) => updateField("bankName", text)}
-          returnKeyType="next"
-          onSubmitEditing={() => accNumRef.current?.focus()}
-          submitBehavior="submit"
-        />
+        {loadingBanks ? (
+          <ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: 'flex-start', marginBottom: spacing.md }} />
+        ) : bankError ? (
+          <Text style={{ color: colors.error, fontSize: typography.fontSize.sm, marginBottom: spacing.md }}>
+            Error: {bankError}. Check connection or contact Admin.
+          </Text>
+        ) : banks.length > 0 ? (
+          <SearchableDropdown
+            label="Bank Name"
+            placeholder="Select Bank"
+            value={formData.bankName}
+            error={errors.bankName}
+            options={banks}
+            onSelect={(val) => updateField("bankName", val)}
+          />
+        ) : (
+          <Text style={{ color: colors.error, fontSize: typography.fontSize.sm, marginBottom: spacing.md }}>
+            No banks available. Please contact Admin.
+          </Text>
+        )}
 
         <Input
           ref={accNumRef}
