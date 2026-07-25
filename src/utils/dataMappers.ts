@@ -113,11 +113,9 @@ export const mapEmployeeData = (data: OnboardingData) => {
     emergencyRelation: data.emergencyContact.relation,
     emergencyPhone: data.emergencyContact.mobile,
 
-    // Safely mapping dynamic multiple nominees into scalar fields for backward compatibility
-    nomineeName: data.nominees.map(n => n.name).join(', '),
-    nomineeRelation: data.nominees.map(n => n.relation).join(', '),
-    nomineeMobile: data.nominees.map(n => n.mobile).join(', '),
-    nomineePercentage: data.nominees.length === 1 ? 100 : null,
+    nomineeName: data.nominee.name,
+    nomineeRelation: data.nominee.relation,
+    nomineeMobile: data.nominee.mobile,
   };
 };
 

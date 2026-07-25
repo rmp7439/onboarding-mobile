@@ -10,7 +10,6 @@ export interface NomineeData {
   name: string;
   relation: string;
   mobile: string;
-  percentage: string;
 }
 
 export interface OnboardingData {
@@ -32,8 +31,7 @@ export interface OnboardingData {
   };
   bank: { accountHolderName: string; bankName: string; accountNumber: string; ifsc: string; micr: string; };
   emergencyContact: EmergencyContact;
-  nomineesCount: string;
-  nominees: NomineeData[];
+  nominee: NomineeData;
 
   selfieUri: string | null;
   uploadedDocuments: string[];
@@ -64,8 +62,7 @@ const INITIAL_DATA: OnboardingData = {
   },
   bank: { accountHolderName: "", bankName: "", accountNumber: "", ifsc: "", micr: "" },
   emergencyContact: { name: "", relation: "", mobile: "" },
-  nomineesCount: "1",
-  nominees: [{ name: "", relation: "", mobile: "", percentage: "100" }],
+  nominee: { name: "", relation: "", mobile: "" },
 
   selfieUri: null,
   uploadedDocuments: [],

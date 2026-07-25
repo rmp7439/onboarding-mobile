@@ -7,24 +7,6 @@ export const startEditingApplication = (
   updateData: (newData: Partial<OnboardingData>) => void,
   router: Router
 ) => {
-  const names = profile.nomineeName ? profile.nomineeName.split(',').map((s: string)=>s.trim()) : [];
-  const relations = profile.nomineeRelation ? profile.nomineeRelation.split(',').map((s: string)=>s.trim()) : [];
-  const mobiles = profile.nomineeMobile ? profile.nomineeMobile.split(',').map((s: string)=>s.trim()) : [];
-  
-  const nominees = [];
-  if (names.length > 0) {
-      for (let i=0; i<names.length; i++) {
-          nominees.push({
-              name: names[i] || "",
-              relation: relations[i] || "",
-              mobile: mobiles[i] || "",
-              percentage: names.length === 1 ? (profile.nomineePercentage ? profile.nomineePercentage.toString() : "100") : ""
-          });
-      }
-  } else {
-      nominees.push({ name: "", relation: "", mobile: "", percentage: "100" });
-  }
-
   updateData({
     isEditMode: true,
     editEmployeeId: profile.id,
@@ -69,8 +51,11 @@ export const startEditingApplication = (
       ifsc: profile.ifsc || "",
       micr: profile.micr || "",
     },
-    nomineesCount: nominees.length.toString(),
-    nominees: nominees,
+    nominee: {
+      name: profile.nomineeName || "",
+      relation: profile.nomineeRelation || "",
+      mobile: profile.nomineeMobile || ""
+    },
     emergencyContact: {
       name: profile.emergencyName || "",
       relation: profile.emergencyRelation || "",

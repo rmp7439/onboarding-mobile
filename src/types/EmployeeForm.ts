@@ -1,10 +1,3 @@
-export interface NomineeForm {
-  name: string;
-  relation: string;
-  mobile: string;
-  percentage: string;
-}
-
 export interface EmployeeFormData {
   // Step 1: Employment
   dateOfJoining: string;
@@ -40,14 +33,15 @@ export interface EmployeeFormData {
   currentState: string;           
   currentPinCode: string;         
 
-  // Step 5: Bank & Nominees
+  // Step 5: Bank & Nominee
   accountHolderName: string; 
   bankName: string;
   accountNumber: string;
   ifscCode: string;
   micrCode: string;
-  numberOfNominees: string;
-  nominees: NomineeForm[];
+  nomineeName: string;
+  nomineeRelation: string;
+  nomineeMobile: string;
 
   // Step 6: Emergency Contact
   em1Name: string;

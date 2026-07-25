@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { useOnboarding } from "../context/OnboardingContext";
-import { EmployeeFormData, NomineeForm } from "../types/EmployeeForm";
+import { EmployeeFormData } from "../types/EmployeeForm";
 
 export function useEmployeeForm() {
   const { data } = useOnboarding();
@@ -39,8 +39,9 @@ export function useEmployeeForm() {
     accountNumber: data.bank.accountNumber,
     ifscCode: data.bank.ifsc,
     micrCode: data.bank.micr,
-    numberOfNominees: data.nomineesCount,
-    nominees: data.nominees,
+    nomineeName: data.nominee.name,
+    nomineeRelation: data.nominee.relation,
+    nomineeMobile: data.nominee.mobile,
     em1Name: data.emergencyContact.name,
     em1Relation: data.emergencyContact.relation,
     em1Mobile: data.emergencyContact.mobile,
@@ -57,24 +58,6 @@ export function useEmployeeForm() {
         newData.husbandName = "";
       }
 
-      if (field === "numberOfNominees") {
-        const count = parseInt(value, 10);
-        if (isNaN(count) || count < 1) {
-          return { ...newData, nominees: prev.nominees };
-        }
-        const newNominees = [...prev.nominees];
-        while (newNominees.length < count) {
-          newNominees.push({ name: "", relation: "", mobile: "", percentage: "" });
-        }
-        if (newNominees.length > count) {
-          newNominees.splice(count);
-        }
-        if (count === 1) {
-          newNominees[0].percentage = "100";
-        }
-        newData.nominees = newNominees;
-      }
-
       return newData;
     });
 
@@ -82,24 +65,6 @@ export function useEmployeeForm() {
       if (prev[field as string]) {
         const updatedErrors = { ...prev };
         delete updatedErrors[field as string];
-        return updatedErrors;
-      }
-      return prev;
-    });
-  }, []);
-
-  const updateNominee = useCallback((index: number, field: keyof NomineeForm, value: string) => {
-    setFormData((prev) => {
-      const newNominees = [...prev.nominees];
-      newNominees[index] = { ...newNominees[index], [field]: value };
-      return { ...prev, nominees: newNominees };
-    });
-    
-    const errorKey = `nominee_${index}_${field}`;
-    setErrors((prev) => {
-      if ((prev as any)[errorKey]) {
-        const updatedErrors = { ...prev };
-        delete (updatedErrors as any)[errorKey];
         return updatedErrors;
       }
       return prev;
@@ -158,25 +123,9 @@ export function useEmployeeForm() {
         if (isReq("ifsc") || formData.ifscCode.trim().length > 0) check("ifscCode", formData.ifscCode.trim().length > 0, "Required");
         if (isReq("micr") || formData.micrCode.trim().length > 0) check("micrCode", formData.micrCode.trim().length > 0, "Required");
 
-        const num = parseInt(formData.numberOfNominees, 10);
-        check("numberOfNominees", !isNaN(num) && num > 0, "Must be a valid number greater than 0");
-
-        if (!isNaN(num) && num > 0) {
-          let totalPercent = 0;
-          formData.nominees.forEach((n, i) => {
-            check(`nominee_${i}_name`, n.name.trim().length > 0, "Required");
-            check(`nominee_${i}_relation`, n.relation.trim().length > 0, "Required");
-            check(`nominee_${i}_mobile`, n.mobile.length === 10, "Must be 10 digits");
-
-            const p = parseInt(n.percentage, 10);
-            check(`nominee_${i}_percentage`, !isNaN(p) && p > 0, "Must be > 0");
-            if (!isNaN(p)) totalPercent += p;
-          });
-
-          if (num >= 2 && totalPercent !== 100) {
-            check("numberOfNominees", false, "Total percentage allocation across all nominees must equal exactly 100%");
-          }
-        }
+        check("nomineeName", formData.nomineeName.trim().length > 0, "Required");
+        check("nomineeRelation", formData.nomineeRelation.trim().length > 0, "Required");
+        check("nomineeMobile", formData.nomineeMobile.length === 10, "Must be 10 digits");
       } 
       else if (step === 6) {
         check("em1Name", formData.em1Name.length > 0, "Required");
@@ -193,7 +142,6 @@ export function useEmployeeForm() {
   return {
     formData,
     updateField,
-    updateNominee,
     errors,
     validateStep,
   };

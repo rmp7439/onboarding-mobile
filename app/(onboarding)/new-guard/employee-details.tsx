@@ -25,8 +25,6 @@ import { lightImpact, warning } from "../../../src/utils/haptics";
 
 const TOTAL_STEPS = 6;
 
-// High-performance wrapper: completely freezes off-screen steps to prevent DOM reconciliation 
-// during keystrokes, reserving CPU strictly for the active step and the sliding animation.
 const MemoizedStep = React.memo(
   ({ isActive, children, scrollRef, stepWidth }: any) => {
     return (
@@ -42,16 +40,16 @@ const MemoizedStep = React.memo(
     );
   },
   (prev, next) => {
-    if (!prev.isActive && !next.isActive) return true; // Freeze inactive steps
-    if (prev.isActive !== next.isActive) return false; // Re-render when entering/leaving screen
-    return false; // Always update the currently active step to reflect user input instantly
+    if (!prev.isActive && !next.isActive) return true; 
+    if (prev.isActive !== next.isActive) return false; 
+    return false; 
   }
 );
 
 export default function EmployeeDetailsScreen() {
   const router = useRouter();
   const { updateData } = useOnboarding();
-  const { formData, updateField, updateNominee, errors, validateStep } = useEmployeeForm();
+  const { formData, updateField, errors, validateStep } = useEmployeeForm();
 
   const { width } = useWindowDimensions();
   const stepWidth = width - spacing.md * 2; 
@@ -76,13 +74,12 @@ export default function EmployeeDetailsScreen() {
       const nextStep = currentStep + 1;
       setCurrentStep(nextStep);
       
-      // Reset scroll position for the incoming step seamlessly before the slide
       scrollRefs.current[nextStep - 1]?.scrollTo({ y: 0, animated: false });
 
       Animated.timing(slideAnim, {
         toValue: -(nextStep - 1) * stepWidth,
         duration: 350,
-        easing: Easing.out(Easing.poly(3)), // Smooth, native-feeling easing curve
+        easing: Easing.out(Easing.poly(3)), 
         useNativeDriver: true,
       }).start();
     } else {
@@ -130,14 +127,14 @@ export default function EmployeeDetailsScreen() {
         bankName: formData.bankName, accountHolderName: formData.accountHolderName,
         accountNumber: formData.accountNumber, ifsc: formData.ifscCode, micr: formData.micrCode,
       },
-      nomineesCount: formData.numberOfNominees,
-      nominees: formData.nominees,
+      nominee: {
+        name: formData.nomineeName, relation: formData.nomineeRelation, mobile: formData.nomineeMobile,
+      },
       emergencyContact: {
         name: formData.em1Name, relation: formData.em1Relation, mobile: formData.em1Mobile,
       },
     });
     
-    // Bypass review details entirely, routing directly to the photo capture 
     router.push("/(onboarding)/new-guard/capture-photo");
   };
 
@@ -174,7 +171,7 @@ export default function EmployeeDetailsScreen() {
           {renderStep(1, <PersonalStep formData={formData} updateField={updateField} errors={errors} />)}
           {renderStep(2, <DocumentsStep formData={formData} updateField={updateField} errors={errors} />)}
           {renderStep(3, <AddressStep formData={formData} updateField={updateField} errors={errors} />)}
-          {renderStep(4, <BankNomineeStep formData={formData} updateField={updateField} updateNominee={updateNominee} errors={errors} />)}
+          {renderStep(4, <BankNomineeStep formData={formData} updateField={updateField} errors={errors} />)}
           {renderStep(5, <EmergencyContactStep formData={formData} updateField={updateField} errors={errors} />)}
         </Animated.View>
       </View>

@@ -56,7 +56,6 @@ interface EmployeeProfile {
   nomineeName?: string;       
   nomineeRelation?: string;   
   nomineeMobile?: string;     
-  nomineePercentage?: number; 
   documents?: { id: string; type: string; originalFilename: string }[];
   uploadedAt?: string;
   updatedAt?: string;
@@ -465,11 +464,6 @@ export default function ProfileScreen() {
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Mobile Number</Text>
           <Text style={styles.detailValue}>{profile.nomineeMobile ? `+91 ${profile.nomineeMobile}` : "N/A"}</Text>
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Percentage</Text>
-          <Text style={styles.detailValue}>{profile.nomineePercentage ? `${profile.nomineePercentage}%` : "N/A"}</Text>
         </View>
       </Card>
 
