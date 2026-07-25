@@ -1,9 +1,8 @@
-import React from "react";
 import { View } from "react-native";
 import { Input, SearchableDropdown } from "../../index";
 import { FormSection } from "../FormSection";
 import { EmployeeFormData } from "../../../types/EmployeeForm";
-import { isValidAddressInput, allowOnlyNumbers } from "../../../utils/inputFilters";
+import { allowOnlyNumbers } from "../../../utils/inputFilters";
 import { useIndianLocations } from "../../../hooks/useIndianLocations";
 
 interface StepProps {
@@ -37,7 +36,7 @@ export function AddressStep({ formData, updateField, errors }: StepProps) {
           label="Address"
           value={formData.permanentAddress}
           error={errors.permanentAddress}
-          onChangeText={(text) => { if (isValidAddressInput(text)) updateField("permanentAddress", text); }}
+          onChangeText={(text) => updateField("permanentAddress", text)}
           multiline
         />
 
@@ -73,7 +72,7 @@ export function AddressStep({ formData, updateField, errors }: StepProps) {
           label="Police Station"
           value={formData.permanentPoliceStation}
           error={errors.permanentPoliceStation}
-          onChangeText={(text) => { if (isValidAddressInput(text)) updateField("permanentPoliceStation", text); }}
+          onChangeText={(text) => updateField("permanentPoliceStation", text)}
         />
       </FormSection>
 
@@ -82,7 +81,7 @@ export function AddressStep({ formData, updateField, errors }: StepProps) {
           label="Address"
           value={formData.currentAddress}
           error={errors.currentAddress}
-          onChangeText={(text) => { if (isValidAddressInput(text)) updateField("currentAddress", text); }}
+          onChangeText={(text) => updateField("currentAddress", text)}
           multiline
         />
 

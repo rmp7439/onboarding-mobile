@@ -121,7 +121,6 @@ export function useEmployeeForm() {
         if (isReq("bankName") || formData.bankName.trim().length > 0) check("bankName", formData.bankName.trim().length > 0, "Required");
         if (isReq("accountNumber") || formData.accountNumber.trim().length > 0) check("accountNumber", formData.accountNumber.trim().length > 0, "Required");
         if (isReq("ifsc") || formData.ifscCode.trim().length > 0) check("ifscCode", formData.ifscCode.trim().length > 0, "Required");
-        if (isReq("micr") || formData.micrCode.trim().length > 0) check("micrCode", formData.micrCode.trim().length > 0, "Required");
 
         check("nomineeName", formData.nomineeName.trim().length > 0, "Required");
         check("nomineeRelation", formData.nomineeRelation.trim().length > 0, "Required");

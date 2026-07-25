@@ -4,7 +4,6 @@ import { Input, SearchableDropdown } from "../../index";
 import { FormSection } from "../FormSection";
 import { BloodGroupSelector } from "../BloodGroupSelector";
 import { EmployeeFormData } from "../../../types/EmployeeForm";
-import { isValidNameInput } from "../../../utils/inputFilters";
 import { EDUCATION_OPTIONS } from '../../../constants/Education';
 import { MARITAL_STATUS_OPTIONS } from '../../../constants/MaritalStatus';
 
@@ -24,7 +23,7 @@ export function PersonalStep({ formData, updateField, errors }: StepProps) {
           label="Father's Name"
           value={formData.fatherName}
           error={errors.fatherName}
-          onChangeText={(text) => { if (isValidNameInput(text)) updateField("fatherName", text); }}
+          onChangeText={(text) => updateField("fatherName", text)}
           returnKeyType="next"
           onSubmitEditing={() => { if (formData.gender === "Female") husbandNameRef.current?.focus(); }}
         />
@@ -35,7 +34,7 @@ export function PersonalStep({ formData, updateField, errors }: StepProps) {
             label="Husband's Name"
             value={formData.husbandName}
             error={errors.husbandName}
-            onChangeText={(text) => { if (isValidNameInput(text)) updateField("husbandName", text); }}
+            onChangeText={(text) => updateField("husbandName", text)}
             returnKeyType="done"
           />
         )}

@@ -7,7 +7,6 @@ import { OptionSelector } from "../OptionSelector";
 import { api } from "../../../api/apiClient";
 import { MIN_JOINING_YEAR, MIN_BIRTH_YEAR } from "../../../constants/App";
 import { EmployeeFormData } from "../../../types/EmployeeForm";
-import { isValidNameInput } from "../../../utils/inputFilters";
 import { formatMobile } from "../../../utils/formatters";
 import { colors, spacing, typography } from "../../../theme";
 import { useOnboarding } from "../../../context/OnboardingContext";
@@ -93,7 +92,7 @@ export function EmploymentStep({ formData, updateField, currentYear, errors }: S
           label="First Name"
           value={formData.firstName}
           error={errors.firstName}
-          onChangeText={(text) => { if (isValidNameInput(text)) updateField("firstName", text); }}
+          onChangeText={(text) => updateField("firstName", text)}
           returnKeyType="next"
           onSubmitEditing={() => surnameRef.current?.focus()}
           submitBehavior="submit"
@@ -104,7 +103,7 @@ export function EmploymentStep({ formData, updateField, currentYear, errors }: S
           label="Surname"
           value={formData.surname}
           error={errors.surname}
-          onChangeText={(text) => { if (isValidNameInput(text)) updateField("surname", text); }}
+          onChangeText={(text) => updateField("surname", text)}
           returnKeyType="next"
           onSubmitEditing={() => mobileNumberRef.current?.focus()}
           submitBehavior="submit"

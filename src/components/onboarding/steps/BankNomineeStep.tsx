@@ -1,9 +1,8 @@
 import React, { useRef } from "react";
 import { View, TextInput } from "react-native";
-import { Input, SegmentedInput } from "../../index";
+import { Input } from "../../index";
 import { FormSection } from "../FormSection";
 import { EmployeeFormData } from "../../../types/EmployeeForm";
-import { isValidNameInput } from "../../../utils/inputFilters";
 
 interface StepProps {
   formData: EmployeeFormData;
@@ -13,9 +12,9 @@ interface StepProps {
 
 export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, updateField, errors }: StepProps) {
   const bankNameRef = useRef<TextInput>(null);
-  const accNumRef = useRef<any>(null);
-  const ifscRef = useRef<any>(null);
-  const micrRef = useRef<any>(null);
+  const accNumRef = useRef<TextInput>(null);
+  const ifscRef = useRef<TextInput>(null);
+  const micrRef = useRef<TextInput>(null);
 
   return (
     <View>
@@ -24,7 +23,7 @@ export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, u
           label="Account Holder Name"
           value={formData.accountHolderName}
           error={errors.accountHolderName}
-          onChangeText={(text) => { if (isValidNameInput(text)) updateField("accountHolderName", text); }}
+          onChangeText={(text) => updateField("accountHolderName", text)}
           returnKeyType="next"
           onSubmitEditing={() => bankNameRef.current?.focus()}
           submitBehavior="submit"
@@ -41,50 +40,38 @@ export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, u
           submitBehavior="submit"
         />
 
-        <SegmentedInput
+        <Input
           ref={accNumRef}
           label="Account Number"
           value={formData.accountNumber}
           error={errors.accountNumber}
-          onChange={(val) => updateField("accountNumber", val)}
-          segments={[
-            { length: 4, type: "numeric" },
-            { length: 4, type: "numeric" },
-            { length: 4, type: "numeric" },
-            { length: 4, type: "numeric" },
-          ]}
+          onChangeText={(text) => updateField("accountNumber", text)}
           returnKeyType="next"
           onSubmitEditing={() => ifscRef.current?.focus()}
+          keyboardType="default"
+          submitBehavior="submit"
         />
 
-        <SegmentedInput
+        <Input
           ref={ifscRef}
           label="IFSC Code"
           value={formData.ifscCode}
           error={errors.ifscCode}
-          onChange={(val) => updateField("ifscCode", val)}
-          segments={[
-            { length: 4, type: "alpha" },
-            { length: 1, type: "fixed", value: "0" },
-            { length: 3, type: "numeric" },
-            { length: 3, type: "numeric" },
-          ]}
+          onChangeText={(text) => updateField("ifscCode", text.toUpperCase())}
           returnKeyType="next"
           onSubmitEditing={() => micrRef.current?.focus()}
+          autoCapitalize="characters"
+          submitBehavior="submit"
         />
 
-        <SegmentedInput
+        <Input
           ref={micrRef}
           label="MICR Code"
           value={formData.micrCode}
           error={errors.micrCode}
-          onChange={(val) => updateField("micrCode", val)}
-          segments={[
-            { length: 3, type: "numeric" },
-            { length: 3, type: "numeric" },
-            { length: 3, type: "numeric" },
-          ]}
+          onChangeText={(text) => updateField("micrCode", text)}
           returnKeyType="done"
+          keyboardType="default"
         />
       </FormSection>
 
@@ -93,7 +80,7 @@ export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, u
           label="Nominee Name"
           value={formData.nomineeName}
           error={errors.nomineeName}
-          onChangeText={(text) => { if (isValidNameInput(text)) updateField("nomineeName", text); }}
+          onChangeText={(text) => updateField("nomineeName", text)}
         />
         <Input
           label="Relationship"
