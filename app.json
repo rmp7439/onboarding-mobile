@@ -2,7 +2,7 @@
   "expo": {
     "name": "onboarding-app",
     "slug": "onboarding-app",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -18,7 +18,7 @@
 
     "android": {
       "package": "com.anonymous.onboardingapp",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
