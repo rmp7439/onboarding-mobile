@@ -18,7 +18,12 @@ interface StepProps {
   errors: Partial<Record<keyof EmployeeFormData | string, string>>;
 }
 
-export function EmploymentStep({ formData, updateField, currentYear, errors }: StepProps) {
+export function EmploymentStep({
+  formData,
+  updateField,
+  currentYear,
+  errors,
+}: StepProps) {
   const { updateData } = useOnboarding();
   const firstNameRef = useRef<TextInput>(null);
   const surnameRef = useRef<TextInput>(null);
@@ -32,24 +37,37 @@ export function EmploymentStep({ formData, updateField, currentYear, errors }: S
     Promise.all([api.getUnits(), api.getMyUnits()])
       .then(([allUnits, myUnits]) => {
         if (!isActive) return;
-        const assignedUnits = allUnits.filter((u: any) => myUnits.includes(u.name));
+        const assignedUnits = allUnits.filter((u: any) =>
+          myUnits.includes(u.name),
+        );
         setUnits(assignedUnits);
         if (formData.unitSite) {
-          const matched = assignedUnits.find((u: any) => u.name === formData.unitSite);
-          if (matched) updateData({ unitConfig: { requiredFields: matched.requiredFields || [] } });
+          const matched = assignedUnits.find(
+            (u: any) => u.name === formData.unitSite,
+          );
+          if (matched)
+            updateData({
+              unitConfig: { requiredFields: matched.requiredFields || [] },
+            });
         }
       })
       .catch((err) => console.error(err))
-      .finally(() => { if (isActive) setLoadingUnits(false); });
-    
-    return () => { isActive = false; };
+      .finally(() => {
+        if (isActive) setLoadingUnits(false);
+      });
+
+    return () => {
+      isActive = false;
+    };
   }, []);
 
   const handleUnitSelect = (val: string) => {
     updateField("unitSite", val);
     const selected = units.find((u) => u.name === val);
     if (selected) {
-      updateData({ unitConfig: { requiredFields: selected.requiredFields || [] } });
+      updateData({
+        unitConfig: { requiredFields: selected.requiredFields || [] },
+      });
     }
   };
 
@@ -64,10 +82,14 @@ export function EmploymentStep({ formData, updateField, currentYear, errors }: S
           minYear={MIN_JOINING_YEAR}
           maxYear={currentYear}
         />
-        
+
         <View style={{ marginBottom: spacing.md }}>
           {loadingUnits ? (
-            <ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: 'flex-start', marginTop: spacing.sm }} />
+            <ActivityIndicator
+              size="small"
+              color={colors.primary}
+              style={{ alignSelf: "flex-start", marginTop: spacing.sm }}
+            />
           ) : units.length > 0 ? (
             <OptionSelector
               label="Unit / Site"
@@ -76,12 +98,20 @@ export function EmploymentStep({ formData, updateField, currentYear, errors }: S
               onSelect={handleUnitSelect}
             />
           ) : (
-            <Text style={{ color: colors.error, fontSize: typography.fontSize.sm }}>
+            <Text
+              style={{ color: colors.error, fontSize: typography.fontSize.sm }}
+            >
               No units assigned. Please contact Admin.
             </Text>
           )}
           {!!errors.unitSite && (
-            <Text style={{ color: colors.error, fontSize: typography.fontSize.xs, marginTop: -spacing.sm }}>
+            <Text
+              style={{
+                color: colors.error,
+                fontSize: typography.fontSize.xs,
+                marginTop: -spacing.sm,
+              }}
+            >
               {errors.unitSite}
             </Text>
           )}
@@ -93,17 +123,19 @@ export function EmploymentStep({ formData, updateField, currentYear, errors }: S
           value={formData.firstName}
           error={errors.firstName}
           onChangeText={(text) => updateField("firstName", text)}
+          autoCapitalize="characters"
           returnKeyType="next"
           onSubmitEditing={() => surnameRef.current?.focus()}
           submitBehavior="submit"
         />
-        
+
         <Input
           ref={surnameRef}
           label="Surname"
           value={formData.surname}
           error={errors.surname}
           onChangeText={(text) => updateField("surname", text)}
+          autoCapitalize="characters"
           returnKeyType="next"
           onSubmitEditing={() => mobileNumberRef.current?.focus()}
           submitBehavior="submit"
@@ -114,7 +146,9 @@ export function EmploymentStep({ formData, updateField, currentYear, errors }: S
           label="Mobile Number"
           value={formData.mobileNumber}
           error={errors.mobileNumber}
-          onChangeText={(text) => updateField("mobileNumber", formatMobile(text)) }
+          onChangeText={(text) =>
+            updateField("mobileNumber", formatMobile(text))
+          }
           keyboardType="number-pad"
           maxLength={10}
           returnKeyType="done"
@@ -124,7 +158,15 @@ export function EmploymentStep({ formData, updateField, currentYear, errors }: S
           value={formData.gender}
           onChange={(val) => updateField("gender", val)}
         />
-        {errors.gender && <Input label="" value="" error={errors.gender} editable={false} style={{display: 'none'}} />}
+        {errors.gender && (
+          <Input
+            label=""
+            value=""
+            error={errors.gender}
+            editable={false}
+            style={{ display: "none" }}
+          />
+        )}
 
         <DateInput
           label="Date of Birth"

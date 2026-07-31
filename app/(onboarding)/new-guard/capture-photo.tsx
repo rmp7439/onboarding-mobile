@@ -78,7 +78,7 @@ export default function CapturePhotoScreen() {
         )}
       </View>
 
-      <PickerComponent />
+      {PickerComponent}
     </Screen>
   );
 }

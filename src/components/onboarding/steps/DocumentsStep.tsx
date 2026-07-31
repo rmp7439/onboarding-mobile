@@ -23,7 +23,9 @@ export function DocumentsStep({ formData, updateField, errors }: StepProps) {
           label="Aadhaar Number"
           value={formData.aadhaarNumber}
           error={errors.aadhaarNumber}
-          onChangeText={(text) => updateField('aadhaarNumber', text)}
+          onChangeText={(text) => updateField('aadhaarNumber', text.replace(/\D/g, '').substring(0, 12))}
+          keyboardType="number-pad"
+          maxLength={12}
           returnKeyType="next"
           onSubmitEditing={() => panRef.current?.focus()}
           submitBehavior="submit"

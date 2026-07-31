@@ -313,7 +313,7 @@ export default function DocumentsScreen() {
           style={styles.fullButton}
         />
       </View>
-      <PickerComponent />
+      {PickerComponent}
     </Screen>
   );
 }

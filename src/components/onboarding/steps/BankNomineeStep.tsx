@@ -12,21 +12,30 @@ interface StepProps {
   errors: Partial<Record<keyof EmployeeFormData | string, string>>;
 }
 
-export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, updateField, errors }: StepProps) {
+export const BankNomineeStep = React.memo(function BankNomineeStep({
+  formData,
+  updateField,
+  errors,
+}: StepProps) {
   const accNumRef = useRef<TextInput>(null);
   const ifscRef = useRef<TextInput>(null);
   const micrRef = useRef<TextInput>(null);
 
-  const [banks, setBanks] = useState<{label: string, value: string}[]>([]);
+  const [banks, setBanks] = useState<{ label: string; value: string }[]>([]);
   const [loadingBanks, setLoadingBanks] = useState(true);
   const [bankError, setBankError] = useState<string | null>(null);
 
   useEffect(() => {
     let isActive = true;
-    api.getBanks()
+    api
+      .getBanks()
       .then((data: any[]) => {
         if (isActive) {
-          setBanks(data.map(b => ({ label: b.name, value: b.name })));
+          // Normalize, deduplicate, and alphabetically sort the bank names
+          const uniqueBanks = [
+            ...new Set(data.map((b) => b.name.toUpperCase())),
+          ].sort((a, b) => a.localeCompare(b));
+          setBanks(uniqueBanks.map((name) => ({ label: name, value: name })));
           setLoadingBanks(false);
         }
       })
@@ -37,7 +46,9 @@ export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, u
           setLoadingBanks(false);
         }
       });
-    return () => { isActive = false; };
+    return () => {
+      isActive = false;
+    };
   }, []);
 
   return (
@@ -48,13 +59,24 @@ export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, u
           value={formData.accountHolderName}
           error={errors.accountHolderName}
           onChangeText={(text) => updateField("accountHolderName", text)}
+          autoCapitalize="characters"
           returnKeyType="done"
         />
 
         {loadingBanks ? (
-          <ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: 'flex-start', marginBottom: spacing.md }} />
+          <ActivityIndicator
+            size="small"
+            color={colors.primary}
+            style={{ alignSelf: "flex-start", marginBottom: spacing.md }}
+          />
         ) : bankError ? (
-          <Text style={{ color: colors.error, fontSize: typography.fontSize.sm, marginBottom: spacing.md }}>
+          <Text
+            style={{
+              color: colors.error,
+              fontSize: typography.fontSize.sm,
+              marginBottom: spacing.md,
+            }}
+          >
             Error: {bankError}. Check connection or contact Admin.
           </Text>
         ) : banks.length > 0 ? (
@@ -67,7 +89,13 @@ export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, u
             onSelect={(val) => updateField("bankName", val)}
           />
         ) : (
-          <Text style={{ color: colors.error, fontSize: typography.fontSize.sm, marginBottom: spacing.md }}>
+          <Text
+            style={{
+              color: colors.error,
+              fontSize: typography.fontSize.sm,
+              marginBottom: spacing.md,
+            }}
+          >
             No banks available. Please contact Admin.
           </Text>
         )}
@@ -113,18 +141,26 @@ export const BankNomineeStep = React.memo(function BankNomineeStep({ formData, u
           value={formData.nomineeName}
           error={errors.nomineeName}
           onChangeText={(text) => updateField("nomineeName", text)}
+          autoCapitalize="characters"
         />
+
         <Input
           label="Relationship"
           value={formData.nomineeRelation}
           error={errors.nomineeRelation}
           onChangeText={(text) => updateField("nomineeRelation", text)}
+          autoCapitalize="characters"
         />
         <Input
           label="Mobile Number"
           value={formData.nomineeMobile}
           error={errors.nomineeMobile}
-          onChangeText={(text) => updateField("nomineeMobile", text.replace(/\D/g, '').substring(0, 10))}
+          onChangeText={(text) =>
+            updateField(
+              "nomineeMobile",
+              text.replace(/\D/g, "").substring(0, 10),
+            )
+          }
           keyboardType="number-pad"
           maxLength={10}
         />

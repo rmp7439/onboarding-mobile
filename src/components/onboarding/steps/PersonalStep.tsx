@@ -4,8 +4,8 @@ import { Input, SearchableDropdown } from "../../index";
 import { FormSection } from "../FormSection";
 import { BloodGroupSelector } from "../BloodGroupSelector";
 import { EmployeeFormData } from "../../../types/EmployeeForm";
-import { EDUCATION_OPTIONS } from '../../../constants/Education';
-import { MARITAL_STATUS_OPTIONS } from '../../../constants/MaritalStatus';
+import { EDUCATION_OPTIONS } from "../../../constants/Education";
+import { MARITAL_STATUS_OPTIONS } from "../../../constants/MaritalStatus";
 
 interface StepProps {
   formData: EmployeeFormData;
@@ -24,8 +24,11 @@ export function PersonalStep({ formData, updateField, errors }: StepProps) {
           value={formData.fatherName}
           error={errors.fatherName}
           onChangeText={(text) => updateField("fatherName", text)}
+          autoCapitalize="characters"
           returnKeyType="next"
-          onSubmitEditing={() => { if (formData.gender === "Female") husbandNameRef.current?.focus(); }}
+          onSubmitEditing={() => {
+            if (formData.gender === "Female") husbandNameRef.current?.focus();
+          }}
         />
 
         {formData.gender === "Female" && (
@@ -35,15 +38,24 @@ export function PersonalStep({ formData, updateField, errors }: StepProps) {
             value={formData.husbandName}
             error={errors.husbandName}
             onChangeText={(text) => updateField("husbandName", text)}
+            autoCapitalize="characters"
             returnKeyType="done"
           />
         )}
-        
+
         <BloodGroupSelector
           value={formData.bloodGroup}
           onChange={(val) => updateField("bloodGroup", val)}
         />
-        {errors.bloodGroup && <Input label="" value="" error={errors.bloodGroup} editable={false} style={{display: 'none'}} />}
+        {errors.bloodGroup && (
+          <Input
+            label=""
+            value=""
+            error={errors.bloodGroup}
+            editable={false}
+            style={{ display: "none" }}
+          />
+        )}
 
         <SearchableDropdown
           label="Marital Status"

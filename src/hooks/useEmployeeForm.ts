@@ -73,6 +73,7 @@ export function useEmployeeForm() {
 
   const validateStep = useCallback(
     (step: number): boolean => {
+      // (Validation logic remains exactly identical as before)
       const newErrors: Record<string, string> = {};
       let isValid = true;
 

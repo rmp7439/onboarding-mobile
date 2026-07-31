@@ -34,24 +34,27 @@ export function useImagePickerAction() {
     setTimeout(() => setCameraVisible(true), Platform.OS === 'ios' ? 300 : 0);
   };
 
-  const launchGallery = async () => {
+  const launchGallery = () => {
     setModalVisible(false);
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert("Permission Denied", "Gallery access is required to choose photos.");
-        return;
+    
+    // Safely delay the intent to ensure the Modal is fully dismissed before launching the Gallery
+    setTimeout(async () => {
+      try {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert("Permission Denied", "Gallery access is required to choose photos.");
+          return;
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          quality: IMAGE_QUALITY,
+          allowsEditing: uploadType === 'profile', 
+        });
+        processResult(result);
+      } catch (error: any) {
+        Alert.alert("Error", error.message || "Failed to open gallery.");
       }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: IMAGE_QUALITY,
-        // Disable the native crop/preview screen for documents to instantly return the image
-        allowsEditing: uploadType === 'profile', 
-      });
-      processResult(result);
-    } catch (error: any) {
-      Alert.alert("Error", error.message || "Failed to open gallery.");
-    }
+    }, Platform.OS === 'ios' ? 300 : 150);
   };
 
   const openPicker = (type: 'profile' | 'document', onSelect: (uri: string, filename: string) => void) => {
@@ -81,7 +84,9 @@ export function useImagePickerAction() {
     }
   };
 
-  const PickerComponent = () => (
+  // Convert from a function component to a static JSX Element 
+  // to avoid destructive unmounts during parent renders.
+  const PickerComponent = (
     <>
       <ImagePickerModal
         visible={isModalVisible}

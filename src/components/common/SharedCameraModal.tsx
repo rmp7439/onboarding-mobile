@@ -57,7 +57,7 @@ export function SharedCameraModal({
 
     try {
       const photoData = await cameraRef.current.takePictureAsync({
-        quality: 1,
+        quality: IMAGE_QUALITY, // Offloads compression to the hardware directly
         base64: false,
       });
 
@@ -119,15 +119,9 @@ export function SharedCameraModal({
           onCapture(manipResult.uri, filename);
         } else {
           // Rear Camera Document Capture (No 1:1 forced crop)
-          const image = await ImageManipulator.manipulate(
-            photoData.uri,
-          ).renderAsync();
-          const manipResult = await image.saveAsync({
-            compress: IMAGE_QUALITY,
-            format: SaveFormat.JPEG,
-          });
-          const filename = manipResult.uri.split("/").pop() || "document.jpg";
-          onCapture(manipResult.uri, filename);
+          // Returns natively without empty 'renderAsync()' manipulation to avoid SDK 50+ crash
+          const filename = photoData.uri.split("/").pop() || "document.jpg";
+          onCapture(photoData.uri, filename);
         }
       }
     } catch (error) {

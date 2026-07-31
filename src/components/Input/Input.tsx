@@ -25,6 +25,7 @@ export function Input({
   editable = true,
   multiline,
   secureTextEntry,
+  autoCapitalize,
   ref,
   ...props
 }: InputProps) {
@@ -42,12 +43,14 @@ export function Input({
       <View style={styles.inputWrapper}>
         <TextInput
           ref={ref}
+          autoCapitalize={autoCapitalize}
           style={[
             styles.input,
             multiline && styles.multilineInput,
             !editable && styles.disabledInput,
             !!error && styles.errorInput,
             isPassword && styles.passwordInput,
+            autoCapitalize === 'characters' && { textTransform: 'uppercase' },
             style,
           ]}
           placeholderTextColor={colors.textSecondary}
@@ -77,47 +80,15 @@ export function Input({
 }
 
 const styles = StyleSheet.create({
+  // (styles remain unchanged)
   container: { marginBottom: spacing.md },
-  label: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
-    color: colors.text,
-    marginBottom: spacing.xs,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: typography.fontSize.md,
-    color: colors.text,
-    backgroundColor: colors.surface,
-    minHeight: 48,
-  },
-  passwordInput: {
-    paddingRight: spacing.xl + spacing.sm,
-  },
+  label: { fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.medium, color: colors.text, marginBottom: spacing.xs },
+  inputWrapper: { flexDirection: 'row', alignItems: 'center' },
+  input: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: typography.fontSize.md, color: colors.text, backgroundColor: colors.surface, minHeight: 48 },
+  passwordInput: { paddingRight: spacing.xl + spacing.sm },
   multilineInput: { minHeight: 100, textAlignVertical: "top" },
-  disabledInput: {
-    backgroundColor: colors.background,
-    color: colors.textSecondary,
-  },
+  disabledInput: { backgroundColor: colors.background, color: colors.textSecondary },
   errorInput: { borderColor: colors.error },
-  errorText: {
-    color: colors.error,
-    fontSize: typography.fontSize.xs,
-    marginTop: spacing.xs,
-  },
-  eyeIcon: {
-    position: 'absolute',
-    right: spacing.md,
-    height: '100%',
-    justifyContent: 'center',
-  },
+  errorText: { color: colors.error, fontSize: typography.fontSize.xs, marginTop: spacing.xs },
+  eyeIcon: { position: 'absolute', right: spacing.md, height: '100%', justifyContent: 'center' },
 });

@@ -41,8 +41,9 @@ export const SearchableDropdown = ({
 
   const filteredOptions = useMemo(() => {
     if (!searchQuery) return options;
+    const query = searchQuery.toUpperCase();
     return options.filter((o) =>
-      o.label.toLowerCase().includes(searchQuery.toLowerCase()),
+      o.label.toUpperCase().includes(query),
     );
   }, [options, searchQuery]);
 
@@ -77,7 +78,6 @@ export const SearchableDropdown = ({
             styles.selectedText,
             !selectedOption && styles.placeholderText,
           ]}
-          numberOfLines={1}
         >
           {selectedOption ? selectedOption.label : placeholder}
         </Text>
@@ -92,71 +92,79 @@ export const SearchableDropdown = ({
         transparent={true}
         onRequestClose={() => setModalVisible(false)}
       >
-        <SafeAreaView style={styles.modalOverlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            style={styles.modalContent}
-          >
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select {label}</Text>
-              <TouchableOpacity
-                onPress={() => setModalVisible(false)}
-                style={styles.closeBtn}
-              >
-                <Ionicons name="close" size={24} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.searchContainer}>
-              <Ionicons
-                name="search"
-                size={20}
-                color={colors.textSecondary}
-                style={styles.searchIcon}
-              />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search..."
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                placeholderTextColor={colors.textSecondary}
-                autoCorrect={false}
-              />
-            </View>
-
-            <FlatList
-              data={filteredOptions}
-              keyExtractor={(item) => item.value}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={true}
-              renderItem={({ item }) => (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "padding"}
+          style={styles.modalOverlay}
+        >
+          {/* Touchable overlay allows closing modal by tapping safely outside */}
+          <TouchableOpacity 
+            style={StyleSheet.absoluteFill} 
+            onPress={() => setModalVisible(false)} 
+            activeOpacity={1} 
+          />
+          <View style={styles.modalContent}>
+            <SafeAreaView style={{ flex: 1 }}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Select {label}</Text>
                 <TouchableOpacity
-                  style={styles.optionItem}
-                  onPress={() => handleSelect(item.value)}
+                  onPress={() => setModalVisible(false)}
+                  style={styles.closeBtn}
                 >
-                  <Text
-                    style={[
-                      styles.optionText,
-                      value === item.value && styles.optionTextSelected,
-                    ]}
-                  >
-                    {item.label}
-                  </Text>
-                  {value === item.value && (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={22}
-                      color={colors.primary}
-                    />
-                  )}
+                  <Ionicons name="close" size={24} color={colors.text} />
                 </TouchableOpacity>
-              )}
-              ListEmptyComponent={
-                <Text style={styles.emptyText}>No results found</Text>
-              }
-            />
-          </KeyboardAvoidingView>
-        </SafeAreaView>
+              </View>
+
+              <View style={styles.searchContainer}>
+                <Ionicons
+                  name="search"
+                  size={20}
+                  color={colors.textSecondary}
+                  style={styles.searchIcon}
+                />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search..."
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  placeholderTextColor={colors.textSecondary}
+                  autoCorrect={false}
+                />
+              </View>
+
+              <FlatList
+                data={filteredOptions}
+                keyExtractor={(item) => item.value}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={true}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={styles.optionItem}
+                    onPress={() => handleSelect(item.value)}
+                  >
+                    <Text
+                      style={[
+                        styles.optionText,
+                        value === item.value && styles.optionTextSelected,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                    {value === item.value && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={22}
+                        color={colors.primary}
+                      />
+                    )}
+                  </TouchableOpacity>
+                )}
+                ListEmptyComponent={
+                  <Text style={styles.emptyText}>No results found</Text>
+                }
+              />
+            </SafeAreaView>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -200,14 +208,15 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "flex-end",
+    // Note: justifyContent: 'flex-end' is removed. Using flex properties internally guarantees resizing constraints
   },
   modalContent: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    maxHeight: "85%",
-    paddingBottom: spacing.xl,
+    flex: 1,
+    marginTop: '20%', // Replaces hardcoded height while maintaining visual ratio, enables shrinking
+    paddingBottom: Platform.OS === 'ios' ? spacing.xl : spacing.md,
   },
   modalHeader: {
     flexDirection: "row",
@@ -247,7 +256,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.background,
   },
-  optionText: { fontSize: typography.fontSize.md, color: colors.text },
+  optionText: { 
+    fontSize: typography.fontSize.md, 
+    color: colors.text, 
+    flexShrink: 1, 
+    flexWrap: 'wrap' 
+  },
   optionTextSelected: {
     color: colors.primary,
     fontWeight: typography.fontWeight.bold,

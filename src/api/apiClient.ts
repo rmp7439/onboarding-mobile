@@ -79,10 +79,16 @@ export const api = {
     const formData = new FormData();
     const filename = photoUri.split("/").pop() || "selfie.jpg";
 
+    const ext = filename.split('.').pop()?.toLowerCase();
+    let mimeType = 'image/jpeg';
+    if (ext === 'png') {
+      mimeType = 'image/png';
+    }
+
     formData.append("selfie", {
       uri: photoUri,
       name: filename,
-      type: "image/jpeg",
+      type: mimeType,
     } as any);
 
     return safeRequest(`/employee/${employeeId}/selfie`, {
@@ -101,8 +107,15 @@ export const api = {
   uploadDocument: (employeeId: string, type: string, fileUri: string) => {
     const formData = new FormData();
     const filename = fileUri.split("/").pop() || "document.jpg";
-    const match = /\.(\w+)$/.exec(filename);
-    const mimeType = match ? `image/${match[1]}` : `image/jpeg`;
+    
+    // Safely infer mimeType mapping strictly to allowed backend values
+    const ext = filename.split('.').pop()?.toLowerCase();
+    let mimeType = 'image/jpeg'; // Fallback covers .jpg & .jpeg safely
+    if (ext === 'png') {
+      mimeType = 'image/png';
+    } else if (ext === 'pdf') {
+      mimeType = 'application/pdf';
+    }
 
     formData.append("document", {
       uri: fileUri,
