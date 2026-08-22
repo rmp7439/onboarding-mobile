@@ -127,7 +127,8 @@ export const mapDocumentType = (id: string): string => {
     bank: 'BANK_PASSBOOK',
     education: 'EDUCATION',
     voter: 'VOTER_ID',
-    discharge: 'DISCHARGE_BOOK'
+    discharge: 'DISCHARGE_BOOK',
+    others: 'OTHER',
   };
   return map[id] || 'AADHAAR';
 };

@@ -97,6 +97,16 @@ const INITIAL_DOCUMENTS: DocumentGroup[] = [
     required: false,
     slots: [{ id: "education_main", label: "", uri: null, filename: null }],
   },
+  {
+    id: "others",
+    title: "Others",
+    required: false,
+    slots: [
+      { id: "others_1", label: "Others 1", uri: null, filename: null },
+      { id: "others_2", label: "Others 2", uri: null, filename: null },
+      { id: "others_3", label: "Others 3", uri: null, filename: null },
+    ],
+  },
 ];
 
 export default function DocumentsScreen() {
@@ -121,17 +131,33 @@ export default function DocumentsScreen() {
         EDUCATION: "education",
         VOTER_ID: "voter",
         DISCHARGE_BOOK: "discharge",
+        OTHER: "others", // Added mapping for OTHER
       };
-      const existingIds = data.existingDocuments.map((type) => backendToFrontendMap[type]);
 
+      // 1. Count occurrences of each document type to handle multiple "OTHER" records
+      const typeCounts: Record<string, number> = {};
+      data.existingDocuments.forEach((type) => {
+        const frontendId = backendToFrontendMap[type];
+        if (frontendId) {
+          typeCounts[frontendId] = (typeCounts[frontendId] || 0) + 1;
+        }
+      });
+
+      // 2. Mark exactly the number of slots corresponding to the backend count
       setDocuments((prev) =>
         prev.map((group) => {
-          if (existingIds.includes(group.id)) {
+          const count = typeCounts[group.id] || 0;
+          if (count > 0) {
+            let markedCount = 0;
             return {
               ...group,
-              slots: group.slots.map((slot) =>
-                !slot.uri ? { ...slot, uri: "EXISTING", filename: "Previously Uploaded" } : slot
-              ),
+              slots: group.slots.map((slot) => {
+                if (!slot.uri && markedCount < count) {
+                  markedCount++;
+                  return { ...slot, uri: "EXISTING", filename: "Previously Uploaded" };
+                }
+                return slot;
+              }),
             };
           }
           return group;
