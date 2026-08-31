@@ -107,6 +107,16 @@ const INITIAL_DOCUMENTS: DocumentGroup[] = [
       { id: "others_3", label: "Others 3", uri: null, filename: null },
     ],
   },
+  {
+    id: "forms",
+    title: "Forms",
+    required: false,
+    slots: [
+      { id: "form_1", label: "Form 1", uri: null, filename: null },
+      { id: "form_2", label: "Form 2", uri: null, filename: null },
+      { id: "form_3", label: "Form 3", uri: null, filename: null },
+    ],
+  },
 ];
 
 export default function DocumentsScreen() {
@@ -131,7 +141,8 @@ export default function DocumentsScreen() {
         EDUCATION: "education",
         VOTER_ID: "voter",
         DISCHARGE_BOOK: "discharge",
-        OTHER: "others", // Added mapping for OTHER
+        OTHER: "others", 
+        FORM: "forms",
       };
 
       // 1. Count occurrences of each document type to handle multiple "OTHER" records

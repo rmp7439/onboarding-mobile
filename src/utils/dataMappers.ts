@@ -129,6 +129,7 @@ export const mapDocumentType = (id: string): string => {
     voter: 'VOTER_ID',
     discharge: 'DISCHARGE_BOOK',
     others: 'OTHER',
+    forms: 'FORM',
   };
   return map[id] || 'AADHAAR';
 };
