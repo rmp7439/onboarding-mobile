@@ -230,7 +230,8 @@ export default function DocumentsScreen() {
         if (completedDocUploads.includes(slot.id)) continue;
 
         const docType = mapDocumentType(slot.groupId);
-        await api.uploadDocument(empId!, docType, slot.uri!);
+        // Pass the exact slot.id (e.g. form_1, others_2) 
+        await api.uploadDocument(empId!, docType, slot.uri!, slot.id);
         setCompletedDocUploads((prev) => [...prev, slot.id]);
       }
 

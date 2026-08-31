@@ -104,13 +104,12 @@ export const api = {
     });
   },
 
-  uploadDocument: (employeeId: string, type: string, fileUri: string) => {
+  uploadDocument: (employeeId: string, type: string, fileUri: string, slotId?: string) => {
     const formData = new FormData();
     const filename = fileUri.split("/").pop() || "document.jpg";
     
-    // Safely infer mimeType mapping strictly to allowed backend values
     const ext = filename.split('.').pop()?.toLowerCase();
-    let mimeType = 'image/jpeg'; // Fallback covers .jpg & .jpeg safely
+    let mimeType = 'image/jpeg';
     if (ext === 'png') {
       mimeType = 'image/png';
     } else if (ext === 'pdf') {
@@ -123,6 +122,10 @@ export const api = {
       type: mimeType,
     } as any);
     formData.append("type", type);
+    
+    if (slotId) {
+      formData.append("slotId", slotId);
+    }
 
     return safeRequest(`/employee/${employeeId}/document`, {
       method: "POST",
