@@ -1,7 +1,13 @@
 import React, { useState } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Platform } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { Screen, Card, SectionTitle, Button, Input } from "../../src/components";
+import {
+  Screen,
+  Card,
+  SectionTitle,
+  Button,
+  Input,
+} from "../../src/components";
 import { colors, spacing, typography } from "../../src/theme";
 import { api } from "../../src/api/apiClient";
 import { Session } from "../../src/utils/Session";
@@ -10,6 +16,7 @@ import {
   success,
   error as errorHaptic,
 } from "../../src/utils/haptics";
+import { registerForPushNotificationsAsync } from "../../src/services/PushNotificationService";
 
 export default function PasswordScreen() {
   const router = useRouter();
@@ -39,6 +46,15 @@ export default function PasswordScreen() {
         userId: data.user.userId,
         token: data.token,
       });
+
+      try {
+        const pushToken = await registerForPushNotificationsAsync();
+        if (pushToken) {
+          await api.registerPushToken(pushToken, Platform.OS);
+        }
+      } catch (e) {
+        console.log("Push registration skipped", e);
+      }
 
       success();
       router.replace("/(onboarding)/home");

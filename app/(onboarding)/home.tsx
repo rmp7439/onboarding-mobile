@@ -13,6 +13,7 @@ import { colors, spacing, typography, radius } from "../../src/theme";
 import { lightImpact } from "../../src/utils/haptics";
 import { useOnboarding } from "../../src/context/OnboardingContext";
 import { api } from "../../src/api/apiClient";
+import * as Notifications from "expo-notifications";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -33,8 +34,8 @@ export default function HomeScreen() {
           if (isActive) {
             const count = data.filter((app: any) =>
               ["RETURNED_FOR_CORRECTION", "REJECTED"].includes(
-                app.status.toUpperCase()
-              )
+                app.status.toUpperCase(),
+              ),
             ).length;
             setActionableCount(count);
           }
@@ -43,12 +44,26 @@ export default function HomeScreen() {
         }
       };
 
-      fetchActionableCount();
+      const fetchUnreadCount = async () => {
+        try {
+          const res = await api.getUnreadNotificationCount();
+          if (res && typeof res.count === "number" && isActive) {
+            await Notifications.setBadgeCountAsync(res.count);
+          }
+        } catch (error) {
+          console.error("Failed to fetch unread notifications", error);
+        }
+      };
 
+      // Call the functions BEFORE the return statement
+      fetchActionableCount();
+      fetchUnreadCount();
+
+      // The cleanup function must always be at the very end
       return () => {
         isActive = false;
       };
-    }, [])
+    }, []),
   );
 
   const toggleOperations = () => {

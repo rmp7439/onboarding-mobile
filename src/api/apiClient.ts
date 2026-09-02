@@ -1,28 +1,30 @@
-import { Session } from '../utils/Session';
+import { Session } from "../utils/Session";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL || "https://onboarding-backend-9uf0.onrender.com/api";
+const API_URL =
+  process.env.EXPO_PUBLIC_API_URL ||
+  "https://onboarding-backend-9uf0.onrender.com/api";
 
 async function safeRequest(endpoint: string, options: RequestInit = {}) {
   try {
     const session = await Session.getEmployeeSession();
     const headers = new Headers(options.headers || {});
-    
+
     if (session?.token) {
-      headers.set('Authorization', `Bearer ${session.token}`);
+      headers.set("Authorization", `Bearer ${session.token}`);
     }
-    
-    if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
-      headers.set('Content-Type', 'application/json');
+
+    if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
+      headers.set("Content-Type", "application/json");
     }
 
     const response = await fetch(`${API_URL}${endpoint}`, {
       ...options,
       headers,
     });
-    
+
     let result;
     const contentType = response.headers.get("content-type");
-    
+
     if (contentType && contentType.includes("application/json")) {
       try {
         result = await response.json();
@@ -33,20 +35,23 @@ async function safeRequest(endpoint: string, options: RequestInit = {}) {
       if (response.status === 401) throw new Error("401_UNAUTHORIZED");
       if (response.status === 404) throw new Error("404_NOT_FOUND");
       if (!response.ok) throw new Error(`Server error: ${response.status}`);
-      
+
       throw new Error("Invalid response format from server.");
     }
-    
+
     if (!response.ok) {
       if (response.status === 401) throw new Error("401_UNAUTHORIZED");
       if (response.status === 404) throw new Error("404_NOT_FOUND");
-      
+
       throw new Error(result.error || "An unexpected error occurred.");
     }
-    
+
     return result.data;
   } catch (error: unknown) {
-    if (error instanceof Error && (error.message === "Network request failed" || error.name === "TypeError")) {
+    if (
+      error instanceof Error &&
+      (error.message === "Network request failed" || error.name === "TypeError")
+    ) {
       throw new Error("Network unavailable. Please check your connection.");
     }
     throw error;
@@ -79,10 +84,10 @@ export const api = {
     const formData = new FormData();
     const filename = photoUri.split("/").pop() || "selfie.jpg";
 
-    const ext = filename.split('.').pop()?.toLowerCase();
-    let mimeType = 'image/jpeg';
-    if (ext === 'png') {
-      mimeType = 'image/png';
+    const ext = filename.split(".").pop()?.toLowerCase();
+    let mimeType = "image/jpeg";
+    if (ext === "png") {
+      mimeType = "image/png";
     }
 
     formData.append("selfie", {
@@ -104,16 +109,21 @@ export const api = {
     });
   },
 
-  uploadDocument: (employeeId: string, type: string, fileUri: string, slotId?: string) => {
+  uploadDocument: (
+    employeeId: string,
+    type: string,
+    fileUri: string,
+    slotId?: string,
+  ) => {
     const formData = new FormData();
     const filename = fileUri.split("/").pop() || "document.jpg";
-    
-    const ext = filename.split('.').pop()?.toLowerCase();
-    let mimeType = 'image/jpeg';
-    if (ext === 'png') {
-      mimeType = 'image/png';
-    } else if (ext === 'pdf') {
-      mimeType = 'application/pdf';
+
+    const ext = filename.split(".").pop()?.toLowerCase();
+    let mimeType = "image/jpeg";
+    if (ext === "png") {
+      mimeType = "image/png";
+    } else if (ext === "pdf") {
+      mimeType = "application/pdf";
     }
 
     formData.append("document", {
@@ -122,7 +132,7 @@ export const api = {
       type: mimeType,
     } as any);
     formData.append("type", type);
-    
+
     if (slotId) {
       formData.append("slotId", slotId);
     }
@@ -134,7 +144,9 @@ export const api = {
   },
 
   searchEmployees: (query: string) => {
-    return safeRequest(`/employees/search?q=${encodeURIComponent(query)}`, { method: "GET" });
+    return safeRequest(`/employees/search?q=${encodeURIComponent(query)}`, {
+      method: "GET",
+    });
   },
 
   getEmployeeProfile: (employeeId: string) => {
@@ -148,7 +160,7 @@ export const api = {
   getMyProfile: () => {
     return safeRequest("/user/me", { method: "GET" });
   },
-  
+
   getMyApplications: () => {
     return safeRequest("/employee/my-applications", { method: "GET" });
   },
@@ -159,5 +171,22 @@ export const api = {
 
   getBanks: () => {
     return safeRequest("/banks?active=true", { method: "GET" });
-  }
+  },
+
+  registerPushToken: (token: string, platform: string) => {
+    return safeRequest("/notifications/token", {
+      method: "POST",
+      body: JSON.stringify({ token, platform }),
+    });
+  },
+
+  getUnreadNotificationCount: () => {
+    return safeRequest("/notifications/unread", { method: "GET" });
+  },
+
+  markNotificationsRead: (employeeId: string) => {
+    return safeRequest(`/notifications/read/${employeeId}`, {
+      method: "PATCH",
+    });
+  },
 };
