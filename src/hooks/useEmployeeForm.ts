@@ -100,7 +100,7 @@ export function useEmployeeForm() {
         if (isReq("maritalStatus") || formData.maritalStatus.length > 0) check("maritalStatus", formData.maritalStatus.length > 0, "Required");
       } 
       else if (step === 3) {
-        check("aadhaarNumber", formData.aadhaarNumber.trim().length > 0, "Required");        if (isReq("pan") || formData.panNumber.trim().length > 0) check("panNumber", formData.panNumber.trim().length > 0, "Required");
+        if (isReq("aadhaar") || formData.aadhaarNumber.trim().length > 0) check("aadhaarNumber", formData.aadhaarNumber.trim().length > 0, "Required");
         if (isReq("uan") || formData.uanNumber.trim().length > 0) check("uanNumber", formData.uanNumber.trim().length > 0, "Required");
         if (isReq("esic") || formData.esicNumber.trim().length > 0) check("esicNumber", formData.esicNumber.trim().length > 0, "Required");
         if (isReq("drivingLicence") || formData.drivingLicence.trim().length > 0) check("drivingLicence", formData.drivingLicence.trim().length > 0, "Required");

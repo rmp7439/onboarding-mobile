@@ -91,8 +91,8 @@ export const mapEmployeeData = (data: OnboardingData) => {
     mobile: data.personal.mobile,
     
     // FIX: Safely trim Aadhaar and ensure empty PANs are strictly null
-    aadhaar: data.identity.aadhaar ? data.identity.aadhaar.trim() : "",
-    pan: data.identity.pan && data.identity.pan.trim() ? data.identity.pan.trim().toUpperCase() : null,
+    aadhaar: data.identity.aadhaar && data.identity.aadhaar.trim() !== '' ? data.identity.aadhaar.trim() : null,
+    pan: data.identity.pan && data.identity.pan.trim() !== '' ? data.identity.pan.trim().toUpperCase() : null,
     
     uan: data.identity.uan || null,
     esic: data.identity.esic || null,
