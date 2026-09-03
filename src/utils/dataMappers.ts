@@ -89,8 +89,11 @@ export const mapEmployeeData = (data: OnboardingData) => {
     dateOfBirth: parseDateString(data.personal.dob),
     joiningDate: parseDateString(data.employment.joiningDate),
     mobile: data.personal.mobile,
-    aadhaar: data.identity.aadhaar,
-    pan: data.identity.pan ? data.identity.pan.toUpperCase() : null,
+    
+    // FIX: Safely trim Aadhaar and ensure empty PANs are strictly null
+    aadhaar: data.identity.aadhaar ? data.identity.aadhaar.trim() : "",
+    pan: data.identity.pan && data.identity.pan.trim() ? data.identity.pan.trim().toUpperCase() : null,
+    
     uan: data.identity.uan || null,
     esic: data.identity.esic || null,
     drivingLicence: data.identity.drivingLicence ? data.identity.drivingLicence.toUpperCase() : null,
