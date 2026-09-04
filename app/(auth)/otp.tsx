@@ -38,18 +38,18 @@ export default function PasswordScreen() {
       console.log("SESSION SAVED");
 
       try {
-        console.log("STARTING PUSH REGISTRATION");
+        console.log("[Push] Starting registration pipeline");
         const pushToken = await registerForPushNotificationsAsync();
         
         if (pushToken) {
-          console.log("REGISTERING PUSH TOKEN WITH BACKEND");
+          console.log("[Push] Registering token with backend");
           await api.registerPushToken(pushToken, Platform.OS);
-          console.log("PUSH TOKEN REGISTERED");
+          console.log("[Push] Backend token registration successful");
         } else {
-          console.log("PUSH TOKEN REGISTRATION SKIPPED: Token returned null.");
+          console.log("[Push] Registration skipped: No token returned");
         }
       } catch (e: any) {
-        console.error("Push token registration failed:", e.message || e);
+        console.error("[Push] Registration failed:", e.message || e);
       }
 
       success();
