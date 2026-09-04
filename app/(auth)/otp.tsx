@@ -47,13 +47,18 @@ export default function PasswordScreen() {
         token: data.token,
       });
 
+      // PUSH TOKEN REGISTRATION WITH SAFE LOGGING
       try {
         const pushToken = await registerForPushNotificationsAsync();
         if (pushToken) {
           await api.registerPushToken(pushToken, Platform.OS);
+          console.log("Push token registration request sent successfully.");
+        } else {
+          console.log("Push token generation returned null (likely permissions denied or emulator).");
         }
-      } catch (e) {
-        console.log("Push registration skipped", e);
+      } catch (e: any) {
+        // Safe diagnostic logging; does not expose the token or halt login
+        console.error("Push token registration failed:", e.message || e);
       }
 
       success();
