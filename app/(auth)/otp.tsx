@@ -1,26 +1,16 @@
 import React, { useState } from "react";
-import { View, StyleSheet, Platform } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import {
-  Screen,
-  Card,
-  SectionTitle,
-  Button,
-  Input,
-} from "../../src/components";
+import { Screen, Card, SectionTitle, Button, Input } from "../../src/components";
 import { colors, spacing, typography } from "../../src/theme";
 import { api } from "../../src/api/apiClient";
 import { Session } from "../../src/utils/Session";
-import {
-  lightImpact,
-  success,
-  error as errorHaptic,
-} from "../../src/utils/haptics";
+import { lightImpact, success, error as errorHaptic } from "../../src/utils/haptics";
 import { registerForPushNotificationsAsync } from "../../src/services/PushNotificationService";
+import { Platform } from 'react-native';
 
 export default function PasswordScreen() {
   const router = useRouter();
-  // Read userId from params
   const { userId } = useLocalSearchParams<{ userId: string }>();
 
   const [password, setPassword] = useState("");
@@ -37,27 +27,28 @@ export default function PasswordScreen() {
     setErrorMsg(null);
 
     try {
-      // Call the API with the new identifier
       const data = await api.userLogin(userId, password);
+      console.log("LOGIN SUCCESS");
 
-      // Save the updated session format
       await Session.saveEmployeeSession({
         employeeId: data.user.id,
         userId: data.user.userId,
         token: data.token,
       });
+      console.log("SESSION SAVED");
 
-      // PUSH TOKEN REGISTRATION WITH SAFE LOGGING
       try {
+        console.log("STARTING PUSH REGISTRATION");
         const pushToken = await registerForPushNotificationsAsync();
+        
         if (pushToken) {
+          console.log("REGISTERING PUSH TOKEN WITH BACKEND");
           await api.registerPushToken(pushToken, Platform.OS);
-          console.log("Push token registration request sent successfully.");
+          console.log("PUSH TOKEN REGISTERED");
         } else {
-          console.log("Push token generation returned null (likely permissions denied or emulator).");
+          console.log("PUSH TOKEN REGISTRATION SKIPPED: Token returned null.");
         }
       } catch (e: any) {
-        // Safe diagnostic logging; does not expose the token or halt login
         console.error("Push token registration failed:", e.message || e);
       }
 
@@ -112,10 +103,7 @@ const styles = StyleSheet.create({
   content: { flex: 1 },
   header: { marginVertical: spacing.xl },
   card: { padding: spacing.md },
-  customInput: {
-    paddingVertical: spacing.md,
-    fontSize: typography.fontSize.lg,
-  },
+  customInput: { paddingVertical: spacing.md, fontSize: typography.fontSize.lg },
   footer: { paddingVertical: spacing.md, marginTop: spacing.md },
   button: { width: "100%" },
 });
