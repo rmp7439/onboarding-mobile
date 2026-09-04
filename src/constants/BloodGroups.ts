@@ -7,4 +7,5 @@ export const BLOOD_GROUPS = [
   "AB-",
   "O+",
   "O-",
+  "Unavailable",
 ];

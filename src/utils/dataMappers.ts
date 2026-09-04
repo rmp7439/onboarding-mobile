@@ -5,9 +5,10 @@ export const mapBloodGroup = (bg: string): string => {
     "A+": "A_POSITIVE", "A-": "A_NEGATIVE", 
     "B+": "B_POSITIVE", "B-": "B_NEGATIVE",
     "AB+": "AB_POSITIVE", "AB-": "AB_NEGATIVE", 
-    "O+": "O_POSITIVE", "O-": "O_NEGATIVE"
+    "O+": "O_POSITIVE", "O-": "O_NEGATIVE",
+    "Unavailable": "UNAVAILABLE"
   };
-  return map[bg] || "O_POSITIVE";
+  return map[bg] || "UNAVAILABLE"; 
 };
 
 export const mapBloodGroupFromBackend = (bg: string): string => {
@@ -15,7 +16,8 @@ export const mapBloodGroupFromBackend = (bg: string): string => {
     "A_POSITIVE": "A+", "A_NEGATIVE": "A-", 
     "B_POSITIVE": "B+", "B_NEGATIVE": "B-",
     "AB_POSITIVE": "AB+", "AB_NEGATIVE": "AB-", 
-    "O_POSITIVE": "O+", "O_NEGATIVE": "O-"
+    "O_POSITIVE": "O+", "O_NEGATIVE": "O-",
+    "UNAVAILABLE": "Unavailable"
   };
   return map[bg] || bg;
 };

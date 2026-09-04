@@ -1,45 +1,16 @@
 import React, { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Platform,
-  ActivityIndicator,
-  Alert,
-} from "react-native";
+import { View, Text, StyleSheet, ScrollView, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen, Card, SectionTitle, Button } from "../../../src/components";
 import { useImagePickerAction } from "../../../src/hooks/useImagePickerAction";
-import { useOnboarding } from "../../../src/context/OnboardingContext";
-import { api } from "../../../src/api/apiClient";
 import {
-  mapEmployeeData,
-  mapDocumentType,
-} from "../../../src/utils/dataMappers";
+  useOnboarding,
+  DocumentGroupState,
+} from "../../../src/context/OnboardingContext";
 import { colors, spacing, typography, radius } from "../../../src/theme";
-import { RecentEmployeeStore } from "../../../src/utils/RecentEmployeeStore";
-import {
-  lightImpact,
-  success,
-  error as errorHaptic,
-} from "../../../src/utils/haptics";
+import { lightImpact } from "../../../src/utils/haptics";
 
-interface DocumentSlot {
-  id: string;
-  label: string;
-  uri: string | null;
-  filename: string | null;
-}
-
-interface DocumentGroup {
-  id: string;
-  title: string;
-  required: boolean;
-  slots: DocumentSlot[];
-}
-
-const INITIAL_DOCUMENTS: DocumentGroup[] = [
+const INITIAL_DOCUMENTS: DocumentGroupState[] = [
   {
     id: "aadhaar",
     title: "Aadhaar Card",
@@ -121,18 +92,24 @@ const INITIAL_DOCUMENTS: DocumentGroup[] = [
 
 export default function DocumentsScreen() {
   const router = useRouter();
-  const { data, updateData, resetData } = useOnboarding();
+  const { data, updateData } = useOnboarding();
   const { openPicker, PickerComponent } = useImagePickerAction();
 
-  const [documents, setDocuments] = useState<DocumentGroup[]>(INITIAL_DOCUMENTS);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorText, setErrorText] = useState<string | null>(null);
-  const [registeredEmployeeId, setRegisteredEmployeeId] = useState<string | null>(null);
-  const [isSelfieUploaded, setIsSelfieUploaded] = useState(false);
-  const [completedDocUploads, setCompletedDocUploads] = useState<string[]>([]);
+  // Initialize from context if we returned via "Back", else fallback to INITIAL
+  const [documents, setDocuments] = useState<DocumentGroupState[]>(
+    data.documentsState && data.documentsState.length > 0
+      ? data.documentsState
+      : INITIAL_DOCUMENTS,
+  );
 
   useEffect(() => {
-    if (data.isEditMode && data.existingDocuments && data.existingDocuments.length > 0) {
+    // Only run this initialization if we haven't already populated documentsState
+    if (
+      data.isEditMode &&
+      data.existingDocuments &&
+      data.existingDocuments.length > 0 &&
+      (!data.documentsState || data.documentsState.length === 0)
+    ) {
       const backendToFrontendMap: Record<string, string> = {
         AADHAAR: "aadhaar",
         PAN: "pan",
@@ -141,11 +118,10 @@ export default function DocumentsScreen() {
         EDUCATION: "education",
         VOTER_ID: "voter",
         DISCHARGE_BOOK: "discharge",
-        OTHER: "others", 
+        OTHER: "others",
         FORM: "forms",
       };
 
-      // 1. Count occurrences of each document type to handle multiple "OTHER" records
       const typeCounts: Record<string, number> = {};
       data.existingDocuments.forEach((type) => {
         const frontendId = backendToFrontendMap[type];
@@ -154,7 +130,6 @@ export default function DocumentsScreen() {
         }
       });
 
-      // 2. Mark exactly the number of slots corresponding to the backend count
       setDocuments((prev) =>
         prev.map((group) => {
           const count = typeCounts[group.id] || 0;
@@ -165,125 +140,58 @@ export default function DocumentsScreen() {
               slots: group.slots.map((slot) => {
                 if (!slot.uri && markedCount < count) {
                   markedCount++;
-                  return { ...slot, uri: "EXISTING", filename: "Previously Uploaded" };
+                  return {
+                    ...slot,
+                    uri: "EXISTING",
+                    filename: "Previously Uploaded",
+                  };
                 }
                 return slot;
               }),
             };
           }
           return group;
-        })
+        }),
       );
     }
-  }, [data.isEditMode, data.existingDocuments]);
+  }, [data.isEditMode, data.existingDocuments, data.documentsState]);
 
-  const handlePickImage = (groupId: string, slotId: string, uri: string, filename: string) => {
-    setErrorText(null);
+  const handlePickImage = (
+    groupId: string,
+    slotId: string,
+    uri: string,
+    filename: string,
+  ) => {
     setDocuments((prev) =>
       prev.map((group) => {
         if (group.id === groupId) {
           return {
             ...group,
             slots: group.slots.map((slot) =>
-              slot.id === slotId ? { ...slot, uri, filename } : slot
+              slot.id === slotId ? { ...slot, uri, filename } : slot,
             ),
           };
         }
         return group;
-      })
+      }),
     );
   };
 
-  const handleSubmit = async () => {
-    if (isSubmitting) return;
-
+  const handleContinueToReview = () => {
     lightImpact();
-    setIsSubmitting(true);
-    setErrorText(null);
-
-    try {
-      let empId = registeredEmployeeId;
-      const mappedData = mapEmployeeData(data);
-
-      if (data.isEditMode && data.editEmployeeId) {
-        empId = data.editEmployeeId;
-        await api.updateEmployee(empId, mappedData);
-      } else {
-        if (!empId) {
-          const result = await api.registerEmployee(mappedData);
-          empId = result.id;
-          setRegisteredEmployeeId(empId);
-          await RecentEmployeeStore.saveId(result.id);
-        }
-      }
-
-      if (data.selfieUri && data.selfieUri !== "EXISTING" && !isSelfieUploaded) {
-        await api.uploadSelfie(empId!, data.selfieUri);
-        setIsSelfieUploaded(true);
-      }
-
-      const allSlots = documents.flatMap((g) => g.slots.map((s) => ({ ...s, groupId: g.id })));
-      const docsToUpload = allSlots.filter((slot) => slot.uri !== null && slot.uri !== "EXISTING");
-
-      for (let i = 0; i < docsToUpload.length; i++) {
-        const slot = docsToUpload[i];
-        if (completedDocUploads.includes(slot.id)) continue;
-
-        const docType = mapDocumentType(slot.groupId);
-        // Pass the exact slot.id (e.g. form_1, others_2) 
-        await api.uploadDocument(empId!, docType, slot.uri!, slot.id);
-        setCompletedDocUploads((prev) => [...prev, slot.id]);
-      }
-
-      const finalDocNames = documents
-        .filter((g) => g.slots.some((s) => s.uri !== null))
-        .map((g) => g.title);
-      updateData({ uploadedDocuments: finalDocNames });
-
-      success();
-
-      if (data.isEditMode) {
-        Alert.alert("Success", "Application resubmitted successfully.", [
-          {
-            text: "OK",
-            onPress: () => {
-              resetData();
-              router.replace("/(onboarding)/home");
-            },
-          },
-        ]);
-      } else {
-        router.push("/(onboarding)/new-guard/success");
-      }
-    } catch (error: any) {
-      errorHaptic();
-      setErrorText(error.message || "An unexpected error occurred.");
-      setIsSubmitting(false);
-    }
+    // Save current document selections so Review screen can use them
+    updateData({ documentsState: documents });
+    router.push("/(onboarding)/new-guard/review");
   };
-
-  if (isSubmitting) {
-    return (
-      <Screen style={styles.loadingScreen} scrollable={false}>
-        <View style={styles.loadingContent}>
-          <ActivityIndicator size="large" color={colors.primary} style={styles.loaderIcon} />
-          <Text style={styles.loadingTitle}>Uploading documents...</Text>
-          <Text style={styles.loadingSubtitle}>
-            Please wait while your documents are being uploaded.
-          </Text>
-        </View>
-      </Screen>
-    );
-  }
 
   const requiredGroups = documents.filter((g) => g.required);
   const optionalGroups = documents.filter((g) => !g.required);
 
   const isContinueEnabled = requiredGroups.every((g) =>
-    g.slots.every((s) => s.uri !== null)
+    g.slots.every((s) => s.uri !== null),
   );
 
-  const renderDocumentGroup = (group: DocumentGroup) => (
+  const renderDocumentGroup = (group: DocumentGroupState) => (
     <Card key={group.id} style={styles.groupCard}>
       <View style={styles.groupHeader}>
         <Text style={styles.groupTitle}>{group.title}</Text>
@@ -293,9 +201,16 @@ export default function DocumentsScreen() {
       {group.slots.map((slot, index) => {
         const isLast = index === group.slots.length - 1;
         return (
-          <View key={slot.id} style={[styles.slotContainer, !isLast && styles.slotBorder]}>
+          <View
+            key={slot.id}
+            style={[styles.slotContainer, !isLast && styles.slotBorder]}
+          >
             <View style={styles.slotHeaderRow}>
-              {slot.label ? <Text style={styles.slotLabel}>{slot.label}</Text> : <View />}
+              {slot.label ? (
+                <Text style={styles.slotLabel}>{slot.label}</Text>
+              ) : (
+                <View />
+              )}
               {slot.uri ? (
                 <Text style={styles.statusUploaded}>✓ Uploaded</Text>
               ) : (
@@ -306,11 +221,10 @@ export default function DocumentsScreen() {
             <Button
               title={slot.uri ? "Replace" : "Upload"}
               variant={slot.uri ? "outline" : "primary"}
-              disabled={isSubmitting}
               onPress={() => {
                 lightImpact();
                 openPicker("document", (uri, filename) =>
-                  handlePickImage(group.id, slot.id, uri, filename)
+                  handlePickImage(group.id, slot.id, uri, filename),
                 );
               }}
               style={styles.actionBtn}
@@ -343,11 +257,10 @@ export default function DocumentsScreen() {
       </ScrollView>
 
       <View style={styles.footer}>
-        {errorText ? <Text style={styles.errorBanner}>{errorText}</Text> : null}
         <Button
-          title={errorText ? "Retry Failed Uploads" : "Submit"}
-          onPress={handleSubmit}
-          disabled={!isContinueEnabled || isSubmitting}
+          title="Review Application"
+          onPress={handleContinueToReview}
+          disabled={!isContinueEnabled}
           style={styles.fullButton}
         />
       </View>
@@ -366,11 +279,7 @@ const styles = StyleSheet.create({
   },
   sectionHeader: { marginBottom: spacing.sm },
   marginTop: { marginTop: spacing.xl },
-  
-  groupCard: {
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
+  groupCard: { padding: spacing.md, marginBottom: spacing.md },
   groupHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -391,14 +300,8 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.bold,
     textTransform: "uppercase",
   },
-  
-  slotContainer: {
-    paddingVertical: spacing.md,
-  },
-  slotBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.05)",
-  },
+  slotContainer: { paddingVertical: spacing.md },
+  slotBorder: { borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.05)" },
   slotHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -421,7 +324,6 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.sm,
   },
   actionBtn: { height: 44, width: "100%" },
-  
   footer: {
     paddingTop: spacing.md,
     paddingBottom: Platform.OS === "ios" ? spacing.xl : spacing.lg,
@@ -430,32 +332,4 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   fullButton: { width: "100%" },
-  errorBanner: {
-    textAlign: "center",
-    color: colors.error,
-    fontSize: typography.fontSize.sm,
-    marginBottom: spacing.sm,
-    fontWeight: typography.fontWeight.medium,
-  },
-  loadingScreen: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: colors.background,
-  },
-  loadingContent: { alignItems: "center", paddingHorizontal: spacing.xl },
-  loaderIcon: { marginBottom: spacing.xl, transform: [{ scale: 1.5 }] },
-  loadingTitle: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.text,
-    marginBottom: spacing.sm,
-    textAlign: "center",
-  },
-  loadingSubtitle: {
-    fontSize: typography.fontSize.md,
-    color: colors.textSecondary,
-    textAlign: "center",
-    lineHeight: typography.lineHeight.md,
-  },
 });
