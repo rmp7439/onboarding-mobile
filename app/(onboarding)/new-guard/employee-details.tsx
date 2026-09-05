@@ -45,6 +45,7 @@ const MemoizedStep = React.memo(
     return false; 
   }
 );
+MemoizedStep.displayName = "MemoizedStep";
 
 export default function EmployeeDetailsScreen() {
   const router = useRouter();

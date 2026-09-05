@@ -1,9 +1,9 @@
 export default ({ config }) => {
   return {
     ...config,
-    name: "onboarding-app",
+    name: "Onboarding",
     slug: "onboarding-app",
-    version: "1.0.2",
+    version: "1.0.3",
     runtimeVersion: {
       policy: "appVersion"
     },
@@ -17,9 +17,6 @@ export default ({ config }) => {
     },
     android: {
       package: "com.anonymous.onboardingapp",
-      versionCode: 3,
-      // EAS sets this env var to the temporary file path during the build.
-      // If the env var doesn't exist (e.g., local development), it falls back to the local file.
       googleServicesFile: process.env.GOOGLE_SERVICES_JSON || "./google-services.json",
       adaptiveIcon: {
         backgroundColor: "#E6F4FE",
