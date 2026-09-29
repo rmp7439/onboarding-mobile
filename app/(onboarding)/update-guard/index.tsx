@@ -182,7 +182,7 @@ export default function UpdateEmployeeScreen() {
             value={formData.employeeCode}
             error={errors.employeeCode}
             onChangeText={(text) =>
-              updateField("employeeCode", text.toUpperCase())
+              updateField("employeeCode", text.replace(/[^A-Za-z0-9]/g, "").toUpperCase())
             }
             autoCapitalize="characters"
             returnKeyType="next"
