@@ -1,4 +1,5 @@
 import { Session } from "../utils/Session";
+import { File } from "expo-file-system";
 
 const API_URL =
   process.env.EXPO_PUBLIC_API_URL ||
@@ -13,7 +14,9 @@ async function safeRequest(endpoint: string, options: RequestInit = {}) {
       headers.set("Authorization", `Bearer ${session.token}`);
     }
 
-    if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
+    const isFormData = options.body && typeof (options.body as any).append === 'function';
+
+    if (!headers.has("Content-Type") && !isFormData) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -28,7 +31,7 @@ async function safeRequest(endpoint: string, options: RequestInit = {}) {
     if (contentType && contentType.includes("application/json")) {
       try {
         result = await response.json();
-      } catch (e) {
+      } catch {
         throw new Error("Invalid response from server. Please try again.");
       }
     } else {
@@ -58,6 +61,17 @@ async function safeRequest(endpoint: string, options: RequestInit = {}) {
   }
 }
 
+// Safely convert local file URIs to genuine React Native Blobs using Expo's modern File API
+async function uriToBlob(uri: string, mimeType: string): Promise<Blob> {
+  try {
+    const file = new File(uri);
+    const arrayBuffer = await file.arrayBuffer();
+    return new Blob([arrayBuffer], { type: mimeType });
+  } catch (error: any) {
+    throw new Error(`Unable to read local file: ${error.message || uri}`);
+  }
+}
+
 export const api = {
   userLogin: (userId: string, password: string) => {
     return safeRequest("/auth/login", {
@@ -80,9 +94,8 @@ export const api = {
     });
   },
 
-  uploadSelfie: (employeeId: string, photoUri: string) => {
-    const formData = new FormData();
-    const filename = photoUri.split("/").pop() || "selfie.jpg";
+  uploadSelfie: async (employeeId: string, photoUri: string) => {
+    const filename = String(photoUri.split("/").pop() || "selfie.jpg");
 
     const ext = filename.split(".").pop()?.toLowerCase();
     let mimeType = "image/jpeg";
@@ -90,11 +103,10 @@ export const api = {
       mimeType = "image/png";
     }
 
-    formData.append("selfie", {
-      uri: photoUri,
-      name: filename,
-      type: mimeType,
-    } as any);
+    const blob = await uriToBlob(photoUri, mimeType);
+
+    const formData = new FormData();
+    formData.append("selfie", blob, filename);
 
     return safeRequest(`/employee/${employeeId}/selfie`, {
       method: "POST",
@@ -109,14 +121,13 @@ export const api = {
     });
   },
 
-  uploadDocument: (
+  uploadDocument: async (
     employeeId: string,
     type: string,
     fileUri: string,
     slotId?: string,
   ) => {
-    const formData = new FormData();
-    const filename = fileUri.split("/").pop() || "document.jpg";
+    const filename = String(fileUri.split("/").pop() || "document.jpg");
 
     const ext = filename.split(".").pop()?.toLowerCase();
     let mimeType = "image/jpeg";
@@ -126,15 +137,14 @@ export const api = {
       mimeType = "application/pdf";
     }
 
-    formData.append("document", {
-      uri: fileUri,
-      name: filename,
-      type: mimeType,
-    } as any);
-    formData.append("type", type);
+    const blob = await uriToBlob(fileUri, mimeType);
+
+    const formData = new FormData();
+    formData.append("document", blob, filename);
+    formData.append("type", String(type));
 
     if (slotId) {
-      formData.append("slotId", slotId);
+      formData.append("slotId", String(slotId));
     }
 
     return safeRequest(`/employee/${employeeId}/document`, {

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Modal,
   StyleSheet,
@@ -7,9 +7,9 @@ import {
   Pressable,
   Animated,
   useWindowDimensions,
-  SafeAreaView,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { ANIMATION } from "../../constants/Animation";
 import { IMAGE_QUALITY } from "../../constants/App";
@@ -34,7 +34,7 @@ export function SharedCameraModal({
   const [isCapturing, setIsCapturing] = useState(false);
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [guideTop, setGuideTop] = useState(0);
-  const flashAnim = useRef(new Animated.Value(0)).current;
+  const [flashAnim] = useState(() => new Animated.Value(0));
 
   const handleCapture = async () => {
     if (!cameraRef.current || isCapturing) return;
@@ -57,13 +57,12 @@ export function SharedCameraModal({
 
     try {
       const photoData = await cameraRef.current.takePictureAsync({
-        quality: IMAGE_QUALITY, // Offloads compression to the hardware directly
+        quality: IMAGE_QUALITY,
         base64: false,
       });
 
       if (photoData && photoData.uri) {
         if (cameraFacing === "front") {
-          // Original complex crop math for perfect 1:1 Guided Selfie
           let photoWidth = photoData.width;
           let photoHeight = photoData.height;
 
@@ -102,24 +101,23 @@ export function SharedCameraModal({
             photoData.height - cropY,
           );
 
-          const image = await ImageManipulator.manipulate(photoData.uri)
-            .crop({
-              originX: cropX,
-              originY: cropY,
-              width: cropSize,
-              height: cropSize,
-            })
-            .renderAsync();
-
-          const manipResult = await image.saveAsync({
+          const context = ImageManipulator.manipulate(photoData.uri);
+          context.crop({
+            originX: cropX,
+            originY: cropY,
+            width: cropSize,
+            height: cropSize,
+          });
+          
+          const renderedImage = await context.renderAsync();
+          const manipResult = await renderedImage.saveAsync({
             compress: IMAGE_QUALITY,
             format: SaveFormat.JPEG,
           });
+
           const filename = manipResult.uri.split("/").pop() || "selfie.jpg";
           onCapture(manipResult.uri, filename);
         } else {
-          // Rear Camera Document Capture (No 1:1 forced crop)
-          // Returns natively without empty 'renderAsync()' manipulation to avoid SDK 50+ crash
           const filename = photoData.uri.split("/").pop() || "document.jpg";
           onCapture(photoData.uri, filename);
         }
@@ -165,10 +163,9 @@ export function SharedCameraModal({
       transparent={false}
     >
       <SafeAreaView style={styles.cameraContainer}>
-        {/* Explicitly passing the requested facing mode */}
         <CameraView
           ref={cameraRef}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           facing={cameraFacing}
         />
 
@@ -254,7 +251,7 @@ const styles = StyleSheet.create({
   cancelText: { color: colors.textSecondary },
   cameraContainer: { flex: 1, backgroundColor: "#000" },
   cameraOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "space-between",
     zIndex: 10,
   },
@@ -333,7 +330,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
   },
   flashOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "#FFF",
     zIndex: 100,
   },

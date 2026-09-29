@@ -1,13 +1,22 @@
-import React, { useState } from "react";
-import { View, StyleSheet } from "react-native";
+import { useState } from "react";
+import { View, StyleSheet, Platform } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { Screen, Card, SectionTitle, Button, Input } from "../../src/components";
+import {
+  Screen,
+  Card,
+  SectionTitle,
+  Button,
+  Input,
+} from "../../src/components";
 import { colors, spacing, typography } from "../../src/theme";
 import { api } from "../../src/api/apiClient";
 import { Session } from "../../src/utils/Session";
-import { lightImpact, success, error as errorHaptic } from "../../src/utils/haptics";
+import {
+  lightImpact,
+  success,
+  error as errorHaptic,
+} from "../../src/utils/haptics";
 import { registerForPushNotificationsAsync } from "../../src/services/PushNotificationService";
-import { Platform } from 'react-native';
 
 export default function PasswordScreen() {
   const router = useRouter();
@@ -40,7 +49,7 @@ export default function PasswordScreen() {
       try {
         console.log("[Push] Starting registration pipeline");
         const pushToken = await registerForPushNotificationsAsync();
-        
+
         if (pushToken) {
           console.log("[Push] Registering token with backend");
           await api.registerPushToken(pushToken, Platform.OS);
@@ -54,7 +63,7 @@ export default function PasswordScreen() {
 
       success();
       router.replace("/(onboarding)/home");
-    } catch (err: unknown) {
+    } catch {
       errorHaptic();
       setErrorMsg("Invalid User ID or password.");
     } finally {
@@ -103,7 +112,10 @@ const styles = StyleSheet.create({
   content: { flex: 1 },
   header: { marginVertical: spacing.xl },
   card: { padding: spacing.md },
-  customInput: { paddingVertical: spacing.md, fontSize: typography.fontSize.lg },
+  customInput: {
+    paddingVertical: spacing.md,
+    fontSize: typography.fontSize.lg,
+  },
   footer: { paddingVertical: spacing.md, marginTop: spacing.md },
   button: { width: "100%" },
 });

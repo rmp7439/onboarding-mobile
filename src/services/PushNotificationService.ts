@@ -1,11 +1,17 @@
-import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 export async function registerForPushNotificationsAsync() {
+  // FAST-FAIL: Safely bypass push registration if running inside Expo Go
+  if (Constants.appOwnership === 'expo') {
+    console.log("[Push] Expo Go detected. Registration skipped.");
+    return null;
+  }
+
   try {
     if (Platform.OS === 'android') {
+      const Notifications = await import('expo-notifications');
       await Notifications.setNotificationChannelAsync('default', {
         name: 'default',
         importance: Notifications.AndroidImportance.MAX,
@@ -16,6 +22,7 @@ export async function registerForPushNotificationsAsync() {
 
     if (Device.isDevice) {
       console.log("[Push] Starting registration");
+      const Notifications = await import('expo-notifications');
       const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
       

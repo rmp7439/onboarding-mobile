@@ -1,11 +1,16 @@
-import { formatDateForForm, mapBloodGroupFromBackend, mapEducationFromBackend, mapMaritalStatusFromBackend } from "./dataMappers";
+import {
+  formatDateForForm,
+  mapBloodGroupFromBackend,
+  mapEducationFromBackend,
+  mapMaritalStatusFromBackend,
+} from "./dataMappers";
 import { OnboardingData } from "../context/OnboardingContext";
-import { Href, Router } from "expo-router";
+import { Href, useRouter } from "expo-router";
 
 export const startEditingApplication = (
   profile: any,
   updateData: (newData: Partial<OnboardingData>) => void,
-  router: Router
+  router: ReturnType<typeof useRouter>,
 ) => {
   updateData({
     isEditMode: true,
@@ -19,7 +24,12 @@ export const startEditingApplication = (
       surname: profile.surname || "",
       fatherName: profile.fatherName || "",
       husbandName: profile.husbandName || "",
-      gender: profile.gender === "FEMALE" ? "Female" : profile.gender === "OTHER" ? "Other" : "Male",
+      gender:
+        profile.gender === "FEMALE"
+          ? "Female"
+          : profile.gender === "OTHER"
+            ? "Other"
+            : "Male",
       dob: formatDateForForm(profile.dateOfBirth || ""),
       mobile: profile.mobile || "",
       bloodGroup: mapBloodGroupFromBackend(profile.bloodGroup),
@@ -39,13 +49,13 @@ export const startEditingApplication = (
       city: profile.city || "",
       state: profile.state || "",
       pinCode: profile.pinCode || "",
-      permanentPoliceStation: profile.permanentPoliceStation || "", 
-      currentCity: profile.currentCity || "",                       
-      currentState: profile.currentState || "",                     
-      currentPinCode: profile.currentPinCode || "",                 
+      permanentPoliceStation: profile.permanentPoliceStation || "",
+      currentCity: profile.currentCity || "",
+      currentState: profile.currentState || "",
+      currentPinCode: profile.currentPinCode || "",
     },
     bank: {
-      accountHolderName: profile.accountHolderName || "", 
+      accountHolderName: profile.accountHolderName || "",
       bankName: profile.bankName || "",
       accountNumber: profile.accountNumber || "",
       ifsc: profile.ifsc || "",
@@ -54,7 +64,7 @@ export const startEditingApplication = (
     nominee: {
       name: profile.nomineeName || "",
       relation: profile.nomineeRelation || "",
-      mobile: profile.nomineeMobile || ""
+      mobile: profile.nomineeMobile || "",
     },
     emergencyContact: {
       name: profile.emergencyName || "",

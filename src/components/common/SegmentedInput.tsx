@@ -5,7 +5,6 @@ import {
   TextInput,
   StyleSheet,
   NativeSyntheticEvent,
-  TextInputKeyPressEventData,
 } from "react-native";
 import { colors, spacing, radius, typography } from "../../theme";
 
@@ -42,7 +41,7 @@ export function SegmentedInput({
   returnKeyType = "next",
   ref,
 }: SegmentedInputProps) {
-  const inputRefs = useRef<Array<TextInput | null>>([]);
+  const inputRefs = useRef<(TextInput | null)[]>([]);
 
   const [chunks, setChunks] = useState<string[]>(() => {
     let currentIdx = 0;
@@ -67,30 +66,33 @@ export function SegmentedInput({
     .pop();
 
   useEffect(() => {
-    if (!value) {
-      setChunks(
-        segments.map((seg) =>
-          seg.type === "fixed" && seg.value ? seg.value : "",
-        ),
-      );
-    } else {
-      const expectedLength = segments.reduce((acc, s) => acc + s.length, 0);
-      if (value.length === expectedLength) {
-        setChunks((prev) => {
-          if (prev.join("") === value) return prev;
-          let currentIdx = 0;
-          return segments.map((seg) => {
-            if (seg.type === "fixed" && seg.value) {
+    const t = setTimeout(() => {
+      if (!value) {
+        setChunks(
+          segments.map((seg) =>
+            seg.type === "fixed" && seg.value ? seg.value : "",
+          ),
+        );
+      } else {
+        const expectedLength = segments.reduce((acc, s) => acc + s.length, 0);
+        if (value.length === expectedLength) {
+          setChunks((prev) => {
+            if (prev.join("") === value) return prev;
+            let currentIdx = 0;
+            return segments.map((seg) => {
+              if (seg.type === "fixed" && seg.value) {
+                currentIdx += seg.length;
+                return seg.value;
+              }
+              const chunk = value.slice(currentIdx, currentIdx + seg.length);
               currentIdx += seg.length;
-              return seg.value;
-            }
-            const chunk = value.slice(currentIdx, currentIdx + seg.length);
-            currentIdx += seg.length;
-            return chunk;
+              return chunk;
+            });
           });
-        });
+        }
       }
-    }
+    }, 0);
+    return () => clearTimeout(t);
   }, [value, segments]);
 
   const handleChange = (text: string, index: number) => {
@@ -164,7 +166,7 @@ export function SegmentedInput({
   };
 
   const handleKeyPress = (
-    e: NativeSyntheticEvent<TextInputKeyPressEventData>,
+    e: NativeSyntheticEvent<{ key: string }>,
     index: number,
   ) => {
     if (

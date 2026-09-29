@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { View, StyleSheet, TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen, Card, SectionTitle, Button } from "../../src/components";

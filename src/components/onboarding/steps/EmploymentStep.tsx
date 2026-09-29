@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { View, TextInput, ActivityIndicator, Text } from "react-native";
 import { Input, DateInput } from "../../index";
 import { FormSection } from "../FormSection";
@@ -32,6 +32,15 @@ export function EmploymentStep({
   const [units, setUnits] = useState<any[]>([]);
   const [loadingUnits, setLoadingUnits] = useState(true);
 
+  const unitSiteRef = useRef(formData.unitSite);
+  const updateDataRef = useRef(updateData);
+
+  // FIXED: Mutate refs safely during the commit phase, not the render phase.
+  useEffect(() => {
+    unitSiteRef.current = formData.unitSite;
+    updateDataRef.current = updateData;
+  }, [formData.unitSite, updateData]);
+
   useEffect(() => {
     let isActive = true;
     Promise.all([api.getUnits(), api.getMyUnits()])
@@ -41,12 +50,12 @@ export function EmploymentStep({
           myUnits.includes(u.name),
         );
         setUnits(assignedUnits);
-        if (formData.unitSite) {
+        if (unitSiteRef.current) {
           const matched = assignedUnits.find(
-            (u: any) => u.name === formData.unitSite,
+            (u: any) => u.name === unitSiteRef.current,
           );
           if (matched)
-            updateData({
+            updateDataRef.current({
               unitConfig: { requiredFields: matched.requiredFields || [] },
             });
         }

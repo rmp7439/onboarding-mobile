@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
-import React, { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { api } from "../../src/api/apiClient";
 import { Button, Card, Screen, SectionTitle } from "../../src/components";

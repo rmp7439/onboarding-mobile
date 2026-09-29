@@ -1,4 +1,3 @@
-import React from 'react';
 import { OptionSelector } from './OptionSelector';
 import { BLOOD_GROUPS } from '../../constants/BloodGroups';
 

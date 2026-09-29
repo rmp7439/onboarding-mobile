@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -26,7 +26,6 @@ export default function EditApplicationsScreen() {
     setIsLoading(true);
     try {
       const data = await api.getMyApplications();
-      // Client-side filtering for actionable applications
       const actionable = data.filter((app: any) =>
         ["RETURNED_FOR_CORRECTION", "REJECTED"].includes(
           app.status.toUpperCase(),
@@ -52,10 +51,9 @@ export default function EditApplicationsScreen() {
     setLoadingId(id);
 
     try {
-      // Fetch full profile data required for the onboarding context
       const profile = await api.getEmployeeProfile(id);
       startEditingApplication(profile, updateData, router);
-    } catch (error: any) {
+    } catch {
       Alert.alert(
         "Error",
         "Could not load employee details. Please try again.",
@@ -79,7 +77,6 @@ export default function EditApplicationsScreen() {
       year: "numeric",
     });
 
-    // Fallback reason if backend getMyApplications doesn't return full remarks
     const reason =
       item.correctionRemark ||
       item.rejectReason ||

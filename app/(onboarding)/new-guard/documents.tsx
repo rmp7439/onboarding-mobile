@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { View, Text, StyleSheet, ScrollView, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen, Card, SectionTitle, Button } from "../../../src/components";
@@ -7,7 +7,7 @@ import {
   useOnboarding,
   DocumentGroupState,
 } from "../../../src/context/OnboardingContext";
-import { colors, spacing, typography, radius } from "../../../src/theme";
+import { colors, spacing, typography } from "../../../src/theme";
 import { lightImpact } from "../../../src/utils/haptics";
 
 const INITIAL_DOCUMENTS: DocumentGroupState[] = [
@@ -95,7 +95,6 @@ export default function DocumentsScreen() {
   const { data, updateData } = useOnboarding();
   const { openPicker, PickerComponent } = useImagePickerAction();
 
-  // Initialize from context if we returned via "Back", else fallback to INITIAL
   const [documents, setDocuments] = useState<DocumentGroupState[]>(
     data.documentsState && data.documentsState.length > 0
       ? data.documentsState
@@ -103,7 +102,6 @@ export default function DocumentsScreen() {
   );
 
   useEffect(() => {
-    // Only run this initialization if we haven't already populated documentsState
     if (
       data.isEditMode &&
       data.existingDocuments &&
@@ -130,29 +128,32 @@ export default function DocumentsScreen() {
         }
       });
 
-      setDocuments((prev) =>
-        prev.map((group) => {
-          const count = typeCounts[group.id] || 0;
-          if (count > 0) {
-            let markedCount = 0;
-            return {
-              ...group,
-              slots: group.slots.map((slot) => {
-                if (!slot.uri && markedCount < count) {
-                  markedCount++;
-                  return {
-                    ...slot,
-                    uri: "EXISTING",
-                    filename: "Previously Uploaded",
-                  };
-                }
-                return slot;
-              }),
-            };
-          }
-          return group;
-        }),
-      );
+      const t = setTimeout(() => {
+        setDocuments((prev) =>
+          prev.map((group) => {
+            const count = typeCounts[group.id] || 0;
+            if (count > 0) {
+              let markedCount = 0;
+              return {
+                ...group,
+                slots: group.slots.map((slot) => {
+                  if (!slot.uri && markedCount < count) {
+                    markedCount++;
+                    return {
+                      ...slot,
+                      uri: "EXISTING",
+                      filename: "Previously Uploaded",
+                    };
+                  }
+                  return slot;
+                }),
+              };
+            }
+            return group;
+          }),
+        );
+      }, 0);
+      return () => clearTimeout(t);
     }
   }, [data.isEditMode, data.existingDocuments, data.documentsState]);
 
@@ -179,7 +180,6 @@ export default function DocumentsScreen() {
 
   const handleContinueToReview = () => {
     lightImpact();
-    // Save current document selections so Review screen can use them
     updateData({ documentsState: documents });
     router.push("/(onboarding)/new-guard/review");
   };

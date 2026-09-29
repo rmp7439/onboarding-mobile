@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { View, TextInput, Switch, Text, StyleSheet } from "react-native";
 import { Input } from "../../index";
 import { FormSection } from "../FormSection";
@@ -18,28 +18,26 @@ export function EmergencyContactStep({
 }: StepProps) {
   const relationRef = useRef<TextInput>(null);
   const mobileRef = useRef<TextInput>(null);
-  const [isSameAsNominee, setIsSameAsNominee] = useState(false);
 
-  // Initialize toggle state for existing/edit applications
-  useEffect(() => {
-    if (
+  const [isSameAsNominee, setIsSameAsNominee] = useState(() => {
+    return !!(
       formData.em1Name &&
       formData.em1Name === formData.nomineeName &&
       formData.em1Relation === formData.nomineeRelation &&
       formData.em1Mobile === formData.nomineeMobile
-    ) {
-      setIsSameAsNominee(true);
-    }
-  }, []);
+    );
+  });
 
-  // Synchronize values if nominee fields change while toggle is ON
   useEffect(() => {
     if (isSameAsNominee) {
-      updateField("em1Name", formData.nomineeName);
-      updateField("em1Relation", formData.nomineeRelation);
-      updateField("em1Mobile", formData.nomineeMobile);
+      const t = setTimeout(() => {
+        updateField("em1Name", formData.nomineeName);
+        updateField("em1Relation", formData.nomineeRelation);
+        updateField("em1Mobile", formData.nomineeMobile);
+      }, 0);
+      return () => clearTimeout(t);
     }
-  }, [formData.nomineeName, formData.nomineeRelation, formData.nomineeMobile, isSameAsNominee]);
+  }, [formData.nomineeName, formData.nomineeRelation, formData.nomineeMobile, isSameAsNominee, updateField]);
 
   const toggleSameAsNominee = (value: boolean) => {
     setIsSameAsNominee(value);

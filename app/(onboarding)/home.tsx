@@ -1,5 +1,5 @@
 import { useRouter, useFocusEffect } from "expo-router";
-import React, { useRef, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   Animated,
   Pressable,
@@ -13,7 +13,7 @@ import { colors, spacing, typography, radius } from "../../src/theme";
 import { lightImpact } from "../../src/utils/haptics";
 import { useOnboarding } from "../../src/context/OnboardingContext";
 import { api } from "../../src/api/apiClient";
-import * as Notifications from "expo-notifications";
+import Constants from "expo-constants";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -21,9 +21,8 @@ export default function HomeScreen() {
 
   const [isOperationsExpanded, setIsOperationsExpanded] = useState(true);
   const [actionableCount, setActionableCount] = useState(0);
-  const animation = useRef(new Animated.Value(1)).current;
+  const [animation] = useState(() => new Animated.Value(1));
 
-  // Refresh actionable application count whenever the Dashboard comes into focus
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
@@ -45,7 +44,10 @@ export default function HomeScreen() {
       };
 
       const fetchUnreadCount = async () => {
+        if (Constants.appOwnership === "expo") return;
+
         try {
+          const Notifications = await import("expo-notifications");
           const res = await api.getUnreadNotificationCount();
           if (res && typeof res.count === "number" && isActive) {
             await Notifications.setBadgeCountAsync(res.count);
@@ -55,11 +57,9 @@ export default function HomeScreen() {
         }
       };
 
-      // Call the functions BEFORE the return statement
       fetchActionableCount();
       fetchUnreadCount();
 
-      // The cleanup function must always be at the very end
       return () => {
         isActive = false;
       };
@@ -79,11 +79,10 @@ export default function HomeScreen() {
 
   const handleRegisterNew = () => {
     lightImpact();
-    resetData(); // Ensure context is clean for a new registration
+    resetData();
     router.push("/(onboarding)/new-guard/employee-details");
   };
 
-  // Adjusted height for 5 menu items (64px each = 320px total)
   const contentHeight = animation.interpolate({
     inputRange: [0, 1],
     outputRange: [0, 320],
@@ -159,7 +158,6 @@ export default function HomeScreen() {
               <View style={styles.menuItemTextContainer}>
                 <Text style={styles.menuItemText}>Edit Applications</Text>
               </View>
-              {/* Notification Badge */}
               {actionableCount > 0 && (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>
@@ -247,7 +245,7 @@ const styles = StyleSheet.create({
   },
   logoutText: { color: colors.error },
   badge: {
-    backgroundColor: "#F97316", // Vibrant orange
+    backgroundColor: "#F97316",
     borderRadius: radius.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,

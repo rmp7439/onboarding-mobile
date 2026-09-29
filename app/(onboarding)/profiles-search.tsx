@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -18,11 +18,10 @@ export default function ProfilesSearchScreen() {
   const [results, setResults] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Debounced search effect
   useEffect(() => {
     if (query.trim().length === 0) {
-      setResults([]);
-      return;
+      const t = setTimeout(() => setResults([]), 0);
+      return () => clearTimeout(t);
     }
 
     const delayDebounceFn = setTimeout(async () => {

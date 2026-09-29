@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { View, Text, Switch, StyleSheet } from "react-native";
 import { Input, SearchableDropdown } from "../../index";
 import { FormSection } from "../FormSection";

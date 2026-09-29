@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -7,13 +7,13 @@ import {
   TouchableOpacity,
   FlatList,
   TextInput,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   Keyboard,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius, typography } from "../../theme";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export interface SearchableDropdownProps {
   label: string;

@@ -1,4 +1,3 @@
-import React from 'react';
 import { TouchableOpacity, Text, ActivityIndicator, StyleSheet, TouchableOpacityProps } from 'react-native';
 import { colors, spacing, radius, typography } from '../../theme';
 

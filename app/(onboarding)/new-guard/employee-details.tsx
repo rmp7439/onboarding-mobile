@@ -56,56 +56,12 @@ export default function EmployeeDetailsScreen() {
   const stepWidth = width - spacing.md * 2; 
 
   const [currentStep, setCurrentStep] = useState(1);
-  const slideAnim = useRef(new Animated.Value(0)).current;
+  const [slideAnim] = useState(() => new Animated.Value(0));
   const currentYear = useMemo(() => new Date().getFullYear(), []);
 
-  const scrollRefs = useRef<Array<ScrollView | null>>([]);
+  const scrollRefs = useRef<(ScrollView | null)[]>([]);
 
-  const handleNextStep = useCallback(() => {
-    Keyboard.dismiss();
-    
-    if (!validateStep(currentStep)) {
-      warning();
-      return; 
-    }
-    
-    lightImpact();
-
-    if (currentStep < TOTAL_STEPS) {
-      const nextStep = currentStep + 1;
-      setCurrentStep(nextStep);
-      
-      scrollRefs.current[nextStep - 1]?.scrollTo({ y: 0, animated: false });
-
-      Animated.timing(slideAnim, {
-        toValue: -(nextStep - 1) * stepWidth,
-        duration: 350,
-        easing: Easing.out(Easing.poly(3)), 
-        useNativeDriver: true,
-      }).start();
-    } else {
-      handleFinalSubmit();
-    }
-  }, [currentStep, stepWidth, slideAnim, validateStep]);
-
-  const handlePrevStep = useCallback(() => {
-    Keyboard.dismiss();
-    
-    if (currentStep > 1) {
-      lightImpact();
-      const prevStep = currentStep - 1;
-      setCurrentStep(prevStep);
-      
-      Animated.timing(slideAnim, {
-        toValue: -(prevStep - 1) * stepWidth,
-        duration: 350,
-        easing: Easing.out(Easing.poly(3)),
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [currentStep, stepWidth, slideAnim]);
-
-  const handleFinalSubmit = () => {
+  const handleFinalSubmit = useCallback(() => {
     updateData({
       employment: { joiningDate: formData.dateOfJoining, unit: formData.unitSite },
       personal: {
@@ -137,7 +93,51 @@ export default function EmployeeDetailsScreen() {
     });
     
     router.push("/(onboarding)/new-guard/capture-photo");
-  };
+  }, [formData, updateData, router]);
+
+  const handleNextStep = useCallback(() => {
+    Keyboard.dismiss();
+    
+    if (!validateStep(currentStep)) {
+      warning();
+      return; 
+    }
+    
+    lightImpact();
+
+    if (currentStep < TOTAL_STEPS) {
+      const nextStep = currentStep + 1;
+      setCurrentStep(nextStep);
+      
+      scrollRefs.current[nextStep - 1]?.scrollTo({ y: 0, animated: false });
+
+      Animated.timing(slideAnim, {
+        toValue: -(nextStep - 1) * stepWidth,
+        duration: 350,
+        easing: Easing.out(Easing.poly(3)), 
+        useNativeDriver: true,
+      }).start();
+    } else {
+      handleFinalSubmit();
+    }
+  }, [currentStep, stepWidth, slideAnim, validateStep, handleFinalSubmit]);
+
+  const handlePrevStep = useCallback(() => {
+    Keyboard.dismiss();
+    
+    if (currentStep > 1) {
+      lightImpact();
+      const prevStep = currentStep - 1;
+      setCurrentStep(prevStep);
+      
+      Animated.timing(slideAnim, {
+        toValue: -(prevStep - 1) * stepWidth,
+        duration: 350,
+        easing: Easing.out(Easing.poly(3)),
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [currentStep, stepWidth, slideAnim]);
 
   const renderStep = (index: number, Component: React.ReactNode) => (
     <MemoizedStep

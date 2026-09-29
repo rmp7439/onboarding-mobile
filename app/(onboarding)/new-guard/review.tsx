@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
@@ -24,6 +24,13 @@ import {
   error as errorHaptic,
 } from "../../../src/utils/haptics";
 
+const DetailRow = ({ label, value }: { label: string; value: string }) => (
+  <View style={styles.detailRow}>
+    <Text style={styles.detailLabel}>{label}</Text>
+    <Text style={styles.detailValue}>{value || "-"}</Text>
+  </View>
+);
+
 export default function ReviewScreen() {
   const router = useRouter();
   const { data, updateData, resetData } = useOnboarding();
@@ -36,7 +43,6 @@ export default function ReviewScreen() {
   const [isSelfieUploaded, setIsSelfieUploaded] = useState(false);
   const [completedDocUploads, setCompletedDocUploads] = useState<string[]>([]);
 
-  // Emergency Contact evaluation safely mimics the edit hook detection logic
   const isEmergencySame =
     data.emergencyContact.name === data.nominee.name &&
     data.emergencyContact.relation === data.nominee.relation &&
@@ -53,7 +59,6 @@ export default function ReviewScreen() {
       let empId = registeredEmployeeId;
       const mappedData = mapEmployeeData(data);
 
-      // 1. Employee Registration / Update
       if (data.isEditMode && data.editEmployeeId) {
         empId = data.editEmployeeId;
         await api.updateEmployee(empId, mappedData);
@@ -66,7 +71,6 @@ export default function ReviewScreen() {
         }
       }
 
-      // 2. Selfie Upload
       if (
         data.selfieUri &&
         data.selfieUri !== "EXISTING" &&
@@ -76,7 +80,6 @@ export default function ReviewScreen() {
         setIsSelfieUploaded(true);
       }
 
-      // 3. Document Upload
       const allSlots = data.documentsState.flatMap((g) =>
         g.slots.map((s) => ({ ...s, groupId: g.id })),
       );
@@ -101,7 +104,6 @@ export default function ReviewScreen() {
 
       success();
 
-      // 4. Navigation
       if (data.isEditMode) {
         Alert.alert("Success", "Application resubmitted successfully.", [
           {
@@ -121,13 +123,6 @@ export default function ReviewScreen() {
       setIsSubmitting(false);
     }
   };
-
-  const DetailRow = ({ label, value }: { label: string; value: string }) => (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value || "-"}</Text>
-    </View>
-  );
 
   if (isSubmitting) {
     return (

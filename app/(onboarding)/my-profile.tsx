@@ -1,5 +1,11 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
+import { useEffect, useState, useCallback } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  ScrollView,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { Screen, Card, SectionTitle, Button } from "../../src/components";
 import { colors, spacing, typography } from "../../src/theme";
@@ -14,7 +20,7 @@ interface Unit {
 
 interface ProfileData {
   id: string;
-  userId: string; // <-- Added to capture the new login credential
+  userId: string;
   name: string;
   mobile: string;
   role: string;
@@ -27,39 +33,47 @@ export default function MyProfileScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
       const data = await api.getMyProfile();
-      
+
       if (!data) {
         setError("Profile unavailable.");
         return;
       }
-      
+
       setProfile(data);
     } catch (err: any) {
       const msg = err.message || "";
-      
-      if (msg === "401_UNAUTHORIZED" || msg.includes("Invalid or expired token") || msg.includes("Authentication required")) {
+
+      if (
+        msg === "401_UNAUTHORIZED" ||
+        msg.includes("Invalid or expired token") ||
+        msg.includes("Authentication required")
+      ) {
         await Session.clearEmployeeSession();
         router.replace("/login");
-      } 
-      else if (msg === "404_NOT_FOUND" || msg.toLowerCase().includes("not found")) {
+      } else if (
+        msg === "404_NOT_FOUND" ||
+        msg.toLowerCase().includes("not found")
+      ) {
         setError("Profile unavailable.");
-      } 
-      else {
+      } else {
         setError(msg || "Failed to load profile.");
       }
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [router]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      fetchProfile();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [fetchProfile]);
 
   const handleLogout = async () => {
     lightImpact();
@@ -80,7 +94,7 @@ export default function MyProfileScreen() {
       <View style={styles.centerContainer}>
         <Text style={styles.errorIcon}>⚠️</Text>
         <Text style={styles.errorText}>{error}</Text>
-        
+
         {error !== "Profile unavailable." && (
           <Button
             title="Retry"
@@ -88,7 +102,7 @@ export default function MyProfileScreen() {
             style={styles.retryButton}
           />
         )}
-        
+
         <Button
           title="Back to Dashboard"
           variant="outline"
@@ -101,7 +115,10 @@ export default function MyProfileScreen() {
 
   return (
     <Screen style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
         <SectionTitle title="My Profile" style={styles.header} />
 
         <Card style={styles.card}>
@@ -116,27 +133,29 @@ export default function MyProfileScreen() {
             <Text style={styles.detailValue}>{profile.name}</Text>
           </View>
           <View style={styles.divider} />
-          
+
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Mobile Number</Text>
             <Text style={styles.detailValue}>+91 {profile.mobile}</Text>
           </View>
           <View style={styles.divider} />
-          
+
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Role</Text>
             <Text style={styles.detailValue}>
-              {profile.role === 'USER' ? 'Supervisor' : profile.role}
+              {profile.role === "USER" ? "Supervisor" : profile.role}
             </Text>
           </View>
           <View style={styles.divider} />
-          
+
           <View style={styles.unitsSection}>
             <Text style={styles.detailLabel}>Assigned Units</Text>
             {profile.units && profile.units.length > 0 ? (
               <View style={styles.unitList}>
-                {profile.units.map(unit => (
-                  <Text key={unit.id} style={styles.unitItem}>• {unit.name}</Text>
+                {profile.units.map((unit) => (
+                  <Text key={unit.id} style={styles.unitItem}>
+                    • {unit.name}
+                  </Text>
                 ))}
               </View>
             ) : (
@@ -199,7 +218,12 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.semibold,
     color: colors.text,
   },
-  divider: { height: 1, backgroundColor: colors.border, opacity: 0.3, marginVertical: spacing.xs },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    opacity: 0.3,
+    marginVertical: spacing.xs,
+  },
   unitsSection: {
     paddingVertical: spacing.sm,
   },
@@ -216,7 +240,7 @@ const styles = StyleSheet.create({
   emptyUnitText: {
     fontSize: typography.fontSize.md,
     color: colors.textSecondary,
-    fontStyle: 'italic',
+    fontStyle: "italic",
     marginTop: spacing.sm,
   },
   footer: {
@@ -224,5 +248,5 @@ const styles = StyleSheet.create({
   },
   logoutButton: {
     borderColor: colors.error,
-  }
+  },
 });
