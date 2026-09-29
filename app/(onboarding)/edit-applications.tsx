@@ -25,13 +25,30 @@ export default function EditApplicationsScreen() {
   const fetchApplications = useCallback(async () => {
     setIsLoading(true);
     try {
-      const data = await api.getMyApplications();
-      const actionable = data.filter((app: any) =>
-        ["RETURNED_FOR_CORRECTION", "REJECTED"].includes(
-          app.status.toUpperCase(),
-        ),
+      const [appsData, updatesData] = await Promise.all([
+        api.getMyApplications(),
+        api.getMyUpdateRequests(),
+      ]);
+
+      const actionableApps = appsData
+        .filter((app: any) =>
+          ["RETURNED_FOR_CORRECTION", "REJECTED"].includes(
+            app.status.toUpperCase(),
+          ),
+        )
+        .map((app: any) => ({ ...app, isUpdate: false }));
+
+      const actionableUpdates = updatesData.map((upd: any) => ({
+        ...upd,
+        isUpdate: true,
+      }));
+
+      const combined = [...actionableApps, ...actionableUpdates].sort(
+        (a, b) =>
+          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
       );
-      setApplications(actionable);
+
+      setApplications(combined);
     } catch (error) {
       console.error("Failed to fetch applications", error);
     } finally {
@@ -49,44 +66,99 @@ export default function EditApplicationsScreen() {
     if (loadingId) return;
     lightImpact();
     setLoadingId(id);
-
     try {
       const profile = await api.getEmployeeProfile(id);
       startEditingApplication(profile, updateData, router);
     } catch {
-      Alert.alert(
-        "Error",
-        "Could not load employee details. Please try again.",
-      );
+      Alert.alert("Error", "Could not load employee details.");
     } finally {
       setLoadingId(null);
     }
   };
 
-  const getStatusStyle = (status: string) => {
-    return status.toUpperCase() === "REJECTED"
-      ? { bg: "#FEE2E2", text: colors.error, label: "REJECTED" }
-      : { bg: "#FEF3C7", text: colors.warning, label: "RETURNED" };
+  const handleEditUpdate = (item: any) => {
+    lightImpact();
+    // Hydrate the update context directly from the existing rejected/returned request payload
+    updateData({
+      updationData: {
+        employeeCode: item.employeeCode,
+        firstName: item.firstName,
+        surname: item.surname,
+        fatherName: item.fatherName,
+        updateFor:
+          item.updateCategory === "BANK_DETAILS"
+            ? "Bank Details"
+            : item.updateCategory === "MOBILE_NUMBER"
+              ? "Mobile Number"
+              : item.updateCategory === "AADHAAR_DETAILS"
+                ? "Aadhar Details"
+                : "Other Updates",
+        bank:
+          item.updateCategory === "BANK_DETAILS"
+            ? item.updateData
+            : {
+                accountHolderName: "",
+                bankName: "",
+                accountNumber: "",
+                ifsc: "",
+                micr: "",
+              },
+        mobile:
+          item.updateCategory === "MOBILE_NUMBER"
+            ? item.updateData
+            : { mobile: "" },
+        aadhaar:
+          item.updateCategory === "AADHAAR_DETAILS"
+            ? item.updateData
+            : {
+                aadhaar: "",
+                frontUri: null,
+                frontFilename: null,
+                backUri: null,
+                backFilename: null,
+              },
+        other:
+          item.updateCategory === "OTHER_UPDATES"
+            ? item.updateData
+            : { description: "", documentUri: null, documentFilename: null },
+        bankDocumentUri: null,
+        bankDocumentFilename: null,
+      },
+    });
+    router.push("/(onboarding)/update-guard");
   };
 
   const renderItem = ({ item }: { item: any }) => {
-    const statusStyle = getStatusStyle(item.status);
-    const date = new Date(item.uploadedAt).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
+    const isUpdate = item.isUpdate;
+    const statusStyle =
+      item.status.toUpperCase() === "REJECTED"
+        ? { bg: "#FEE2E2", text: colors.error, label: "REJECTED" }
+        : { bg: "#FEF3C7", text: colors.warning, label: "RETURNED" };
 
-    const reason =
-      item.correctionRemark ||
-      item.rejectReason ||
-      "Action required. Please review the application.";
+    const date = new Date(item.updatedAt || item.createdAt).toLocaleDateString(
+      "en-IN",
+      {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      },
+    );
+
+    const title = isUpdate
+      ? `UPDATE: ${item.updateCategory.replace(/_/g, " ")}`
+      : `${item.firstName} ${item.surname}`;
+    const subtitle = isUpdate
+      ? `${item.firstName} ${item.surname} (${item.employeeCode})`
+      : `Code: ${item.employeeCode || "Pending Assignment"}`;
+    const reason = isUpdate
+      ? item.correctionRemark || item.rejectReason
+      : item.correctionRemark || item.rejectReason;
 
     return (
       <Card style={styles.card}>
         <View style={styles.cardHeader}>
-          <Text style={styles.nameText}>
-            {item.firstName} {item.surname}
+          <Text style={styles.nameText} numberOfLines={1}>
+            {title}
           </Text>
           <View style={[styles.badge, { backgroundColor: statusStyle.bg }]}>
             <Text style={[styles.badgeText, { color: statusStyle.text }]}>
@@ -95,19 +167,23 @@ export default function EditApplicationsScreen() {
           </View>
         </View>
 
+        <Text style={styles.dateText}>{subtitle}</Text>
+
         <View style={styles.reasonContainer}>
-          <Text style={styles.reasonText} numberOfLines={2}>
-            {reason}
+          <Text style={styles.reasonText} numberOfLines={3}>
+            {reason || "Action required."}
           </Text>
         </View>
 
-        <Text style={styles.dateText}>Created On: {date}</Text>
+        <Text style={styles.dateText}>Last Updated: {date}</Text>
 
         <Button
-          title="Continue Editing"
+          title={isUpdate ? "Edit Update Request" : "Continue Editing"}
           loading={loadingId === item.id}
           disabled={loadingId !== null}
-          onPress={() => handleContinueEditing(item.id)}
+          onPress={() =>
+            isUpdate ? handleEditUpdate(item) : handleContinueEditing(item.id)
+          }
           style={styles.editButton}
         />
       </Card>
@@ -117,7 +193,7 @@ export default function EditApplicationsScreen() {
   return (
     <Screen style={styles.container} scrollable={false}>
       <SectionTitle
-        title="Edit Applications"
+        title="Action Required"
         subtitle="Applications requiring your attention"
         style={styles.header}
       />
@@ -157,16 +233,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   nameText: {
-    fontSize: typography.fontSize.lg,
+    fontSize: typography.fontSize.md,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
     flex: 1,
+    marginRight: spacing.sm,
   },
   badge: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: radius.sm,
-    marginLeft: spacing.sm,
   },
   badgeText: {
     fontSize: 10,
@@ -189,7 +265,7 @@ const styles = StyleSheet.create({
   dateText: {
     fontSize: typography.fontSize.sm,
     color: colors.border,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   editButton: { width: "100%" },
   emptyText: {

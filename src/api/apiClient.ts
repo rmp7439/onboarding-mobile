@@ -166,6 +166,10 @@ export const api = {
     return safeRequest("/banks?active=true", { method: "GET" });
   },
 
+  getMyUpdateRequests: () => {
+    return safeRequest("/employee/my-update-requests", { method: "GET" });
+  },
+
   registerPushToken: (token: string, platform: string) => {
     return safeRequest("/notifications/token", {
       method: "POST",
