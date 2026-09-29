@@ -30,7 +30,7 @@ export default function UpdateMobileScreen() {
         mobile: { mobile },
       }
     });
-    router.push("./(onboarding)/update-guard/preview");
+    router.push("/(onboarding)/update-guard/preview");
   };
 
   return (

@@ -154,13 +154,13 @@ export default function UpdateEmployeeScreen() {
 
     // Navigate cleanly using absolute Expo Router paths
     if (formData.updateFor === "Bank Details") {
-      router.push("./(onboarding)/update-guard/bank");
+      router.push("/(onboarding)/update-guard/bank");
     } else if (formData.updateFor === "Mobile Number") {
-      router.push("./(onboarding)/update-guard/mobile");
+      router.push("/(onboarding)/update-guard/mobile");
     } else if (formData.updateFor === "Aadhar Details") {
-      router.push("./(onboarding)/update-guard/aadhaar");
+      router.push("/(onboarding)/update-guard/aadhaar");
     } else if (formData.updateFor === "Other Updates") {
-      router.push("./(onboarding)/update-guard/other");
+      router.push("/(onboarding)/update-guard/other");
     }
   };
 
@@ -195,8 +195,10 @@ export default function UpdateEmployeeScreen() {
             label="First Name"
             value={formData.firstName}
             error={errors.firstName}
-            onChangeText={(text) => updateField("firstName", text)}
-            autoCapitalize="words"
+            onChangeText={(text) =>
+              updateField("firstName", text.toUpperCase())
+            }
+            autoCapitalize="characters"
             returnKeyType="next"
             onSubmitEditing={() => surnameRef.current?.focus()}
             submitBehavior="submit"
@@ -207,8 +209,8 @@ export default function UpdateEmployeeScreen() {
             label="Surname"
             value={formData.surname}
             error={errors.surname}
-            onChangeText={(text) => updateField("surname", text)}
-            autoCapitalize="words"
+            onChangeText={(text) => updateField("surname", text.toUpperCase())}
+            autoCapitalize="characters"
             returnKeyType="next"
             onSubmitEditing={() => fatherNameRef.current?.focus()}
             submitBehavior="submit"
@@ -219,8 +221,10 @@ export default function UpdateEmployeeScreen() {
             label="Father Name"
             value={formData.fatherName}
             error={errors.fatherName}
-            onChangeText={(text) => updateField("fatherName", text)}
-            autoCapitalize="words"
+            onChangeText={(text) =>
+              updateField("fatherName", text.toUpperCase())
+            }
+            autoCapitalize="characters"
             returnKeyType="done"
           />
 

@@ -137,7 +137,7 @@ export default function HomeScreen() {
               ]}
               onPress={() => {
                 lightImpact();
-                router.push("./(onboarding)/update-guard");
+                router.push("/(onboarding)/update-guard");
               }}
             >
               <Text style={styles.menuItemIcon}>🔄</Text>

@@ -73,7 +73,7 @@ export default function UpdateAadhaarScreen() {
         aadhaar: { aadhaar, frontUri, frontFilename, backUri, backFilename },
       },
     });
-    router.push("./(onboarding)/update-guard/preview");
+    router.push("/(onboarding)/update-guard/preview");
   };
 
   const renderPreview = (

@@ -94,7 +94,7 @@ export default function UpdateEmployeePreviewScreen() {
       }
 
       success();
-      router.push("./(onboarding)/update-guard/success");
+      router.push("/(onboarding)/update-guard/success");
     } catch (err: any) {
       errorHaptic();
       setErrorText(err.message || "Failed to submit update request.");

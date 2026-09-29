@@ -65,7 +65,7 @@ export default function UpdateOtherScreen() {
         other: { description, documentUri, documentFilename },
       },
     });
-    router.push("./(onboarding)/update-guard/preview");
+    router.push("/(onboarding)/update-guard/preview");
   };
 
   const isPdf = documentFilename?.toLowerCase().endsWith(".pdf");

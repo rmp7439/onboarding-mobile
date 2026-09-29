@@ -148,7 +148,7 @@ export default function UpdateBankDetailsScreen() {
       },
     });
 
-    router.push("./(onboarding)/update-employee/preview");
+    router.push("/(onboarding)/update-guard/preview");
   };
 
   const isPdf = documentFilename?.toLowerCase().endsWith(".pdf");
@@ -197,7 +197,11 @@ export default function UpdateBankDetailsScreen() {
             label="Account Number"
             value={formData.accountNumber}
             error={errors.accountNumber}
-            onChangeText={(text) => updateField("accountNumber", text)}
+            onChangeText={(text) =>
+              updateField("accountNumber", text.replace(/\D/g, "").slice(0, 16))
+            }
+            keyboardType="number-pad"
+            maxLength={16}
             returnKeyType="next"
             onSubmitEditing={() => ifscRef.current?.focus()}
             submitBehavior="submit"
