@@ -23,6 +23,7 @@ export const startEditingApplication = (
       firstName: profile.firstName || "",
       surname: profile.surname || "",
       fatherName: profile.fatherName || "",
+      motherName: profile.motherName || "",
       husbandName: profile.husbandName || "",
       gender:
         profile.gender === "FEMALE"

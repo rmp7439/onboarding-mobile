@@ -16,6 +16,7 @@ export function useEmployeeForm() {
     gender: data.personal.gender,
     dateOfBirth: data.personal.dob,
     fatherName: data.personal.fatherName,
+    motherName: data.personal.motherName,
     husbandName: data.personal.husbandName,
     bloodGroup: data.personal.bloodGroup,
     maritalStatus: data.personal.maritalStatus,
@@ -95,6 +96,7 @@ export function useEmployeeForm() {
       } 
       else if (step === 2) {
         check("fatherName", formData.fatherName.length > 0, "Required");
+        check("motherName", formData.motherName.length > 0, "Required");
         check("bloodGroup", formData.bloodGroup.length > 0, "Required");
         if (isReq("education") || formData.highestEducation.length > 0) check("highestEducation", formData.highestEducation.length > 0, "Required");
         if (isReq("maritalStatus") || formData.maritalStatus.length > 0) check("maritalStatus", formData.maritalStatus.length > 0, "Required");

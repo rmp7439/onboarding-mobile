@@ -15,6 +15,7 @@ interface EmployeeProfile {
   firstName: string;
   surname: string;
   fatherName?: string;
+  motherName?: string;
   husbandName?: string;
   gender: string;
   bloodGroup: string;

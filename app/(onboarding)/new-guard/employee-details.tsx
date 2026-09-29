@@ -40,10 +40,10 @@ const MemoizedStep = React.memo(
     );
   },
   (prev, next) => {
-    if (!prev.isActive && !next.isActive) return true; 
-    if (prev.isActive !== next.isActive) return false; 
-    return false; 
-  }
+    if (!prev.isActive && !next.isActive) return true;
+    if (prev.isActive !== next.isActive) return false;
+    return false;
+  },
 );
 MemoizedStep.displayName = "MemoizedStep";
 
@@ -53,7 +53,7 @@ export default function EmployeeDetailsScreen() {
   const { formData, updateField, errors, validateStep } = useEmployeeForm();
 
   const { width } = useWindowDimensions();
-  const stepWidth = width - spacing.md * 2; 
+  const stepWidth = width - spacing.md * 2;
 
   const [currentStep, setCurrentStep] = useState(1);
   const [slideAnim] = useState(() => new Animated.Value(0));
@@ -63,58 +63,83 @@ export default function EmployeeDetailsScreen() {
 
   const handleFinalSubmit = useCallback(() => {
     updateData({
-      employment: { joiningDate: formData.dateOfJoining, unit: formData.unitSite },
+      employment: {
+        joiningDate: formData.dateOfJoining,
+        unit: formData.unitSite,
+      },
       personal: {
-        firstName: formData.firstName, surname: formData.surname, fatherName: formData.fatherName,
-        husbandName: formData.husbandName, gender: formData.gender, dob: formData.dateOfBirth,
-        mobile: formData.mobileNumber, bloodGroup: formData.bloodGroup,
-        maritalStatus: formData.maritalStatus, highestEducation: formData.highestEducation,
+        firstName: formData.firstName,
+        surname: formData.surname,
+        fatherName: formData.fatherName,
+        husbandName: formData.husbandName,
+        motherName: formData.motherName,
+        gender: formData.gender,
+        dob: formData.dateOfBirth,
+        mobile: formData.mobileNumber,
+        bloodGroup: formData.bloodGroup,
+        maritalStatus: formData.maritalStatus,
+        highestEducation: formData.highestEducation,
       },
       identity: {
-        aadhaar: formData.aadhaarNumber, pan: formData.panNumber, uan: formData.uanNumber,
-        esic: formData.esicNumber, drivingLicence: formData.drivingLicence,
+        aadhaar: formData.aadhaarNumber,
+        pan: formData.panNumber,
+        uan: formData.uanNumber,
+        esic: formData.esicNumber,
+        drivingLicence: formData.drivingLicence,
       },
       address: {
-        permanent: formData.permanentAddress, current: formData.currentAddress,
-        city: formData.city, state: formData.state, pinCode: formData.pinCode,
-        permanentPoliceStation: formData.permanentPoliceStation, currentCity: formData.currentCity,
-        currentState: formData.currentState, currentPinCode: formData.currentPinCode,
+        permanent: formData.permanentAddress,
+        current: formData.currentAddress,
+        city: formData.city,
+        state: formData.state,
+        pinCode: formData.pinCode,
+        permanentPoliceStation: formData.permanentPoliceStation,
+        currentCity: formData.currentCity,
+        currentState: formData.currentState,
+        currentPinCode: formData.currentPinCode,
       },
       bank: {
-        bankName: formData.bankName, accountHolderName: formData.accountHolderName,
-        accountNumber: formData.accountNumber, ifsc: formData.ifscCode, micr: formData.micrCode,
+        bankName: formData.bankName,
+        accountHolderName: formData.accountHolderName,
+        accountNumber: formData.accountNumber,
+        ifsc: formData.ifscCode,
+        micr: formData.micrCode,
       },
       nominee: {
-        name: formData.nomineeName, relation: formData.nomineeRelation, mobile: formData.nomineeMobile,
+        name: formData.nomineeName,
+        relation: formData.nomineeRelation,
+        mobile: formData.nomineeMobile,
       },
       emergencyContact: {
-        name: formData.em1Name, relation: formData.em1Relation, mobile: formData.em1Mobile,
+        name: formData.em1Name,
+        relation: formData.em1Relation,
+        mobile: formData.em1Mobile,
       },
     });
-    
+
     router.push("/(onboarding)/new-guard/capture-photo");
   }, [formData, updateData, router]);
 
   const handleNextStep = useCallback(() => {
     Keyboard.dismiss();
-    
+
     if (!validateStep(currentStep)) {
       warning();
-      return; 
+      return;
     }
-    
+
     lightImpact();
 
     if (currentStep < TOTAL_STEPS) {
       const nextStep = currentStep + 1;
       setCurrentStep(nextStep);
-      
+
       scrollRefs.current[nextStep - 1]?.scrollTo({ y: 0, animated: false });
 
       Animated.timing(slideAnim, {
         toValue: -(nextStep - 1) * stepWidth,
         duration: 350,
-        easing: Easing.out(Easing.poly(3)), 
+        easing: Easing.out(Easing.poly(3)),
         useNativeDriver: true,
       }).start();
     } else {
@@ -124,12 +149,12 @@ export default function EmployeeDetailsScreen() {
 
   const handlePrevStep = useCallback(() => {
     Keyboard.dismiss();
-    
+
     if (currentStep > 1) {
       lightImpact();
       const prevStep = currentStep - 1;
       setCurrentStep(prevStep);
-      
+
       Animated.timing(slideAnim, {
         toValue: -(prevStep - 1) * stepWidth,
         duration: 350,
@@ -143,7 +168,9 @@ export default function EmployeeDetailsScreen() {
     <MemoizedStep
       key={index}
       isActive={currentStep === index + 1}
-      scrollRef={(el: any) => { scrollRefs.current[index] = el; }}
+      scrollRef={(el: any) => {
+        scrollRefs.current[index] = el;
+      }}
       stepWidth={stepWidth}
     >
       {Component}
@@ -165,15 +192,61 @@ export default function EmployeeDetailsScreen() {
         <Animated.View
           style={[
             styles.stepsContainer,
-            { width: stepWidth * TOTAL_STEPS, transform: [{ translateX: slideAnim }] },
+            {
+              width: stepWidth * TOTAL_STEPS,
+              transform: [{ translateX: slideAnim }],
+            },
           ]}
         >
-          {renderStep(0, <EmploymentStep formData={formData} updateField={updateField} currentYear={currentYear} errors={errors} />)}
-          {renderStep(1, <PersonalStep formData={formData} updateField={updateField} errors={errors} />)}
-          {renderStep(2, <DocumentsStep formData={formData} updateField={updateField} errors={errors} />)}
-          {renderStep(3, <AddressStep formData={formData} updateField={updateField} errors={errors} />)}
-          {renderStep(4, <BankNomineeStep formData={formData} updateField={updateField} errors={errors} />)}
-          {renderStep(5, <EmergencyContactStep formData={formData} updateField={updateField} errors={errors} />)}
+          {renderStep(
+            0,
+            <EmploymentStep
+              formData={formData}
+              updateField={updateField}
+              currentYear={currentYear}
+              errors={errors}
+            />,
+          )}
+          {renderStep(
+            1,
+            <PersonalStep
+              formData={formData}
+              updateField={updateField}
+              errors={errors}
+            />,
+          )}
+          {renderStep(
+            2,
+            <DocumentsStep
+              formData={formData}
+              updateField={updateField}
+              errors={errors}
+            />,
+          )}
+          {renderStep(
+            3,
+            <AddressStep
+              formData={formData}
+              updateField={updateField}
+              errors={errors}
+            />,
+          )}
+          {renderStep(
+            4,
+            <BankNomineeStep
+              formData={formData}
+              updateField={updateField}
+              errors={errors}
+            />,
+          )}
+          {renderStep(
+            5,
+            <EmergencyContactStep
+              formData={formData}
+              updateField={updateField}
+              errors={errors}
+            />,
+          )}
         </Animated.View>
       </View>
 
@@ -202,7 +275,7 @@ const styles = StyleSheet.create({
   mainHeader: { marginBottom: spacing.xs },
   sliderWrapper: {
     flex: 1,
-    overflow: "hidden", 
+    overflow: "hidden",
   },
   stepsContainer: {
     flexDirection: "row",

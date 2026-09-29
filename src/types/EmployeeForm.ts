@@ -10,6 +10,7 @@ export interface EmployeeFormData {
 
   // Step 2: Personal
   fatherName: string;
+  motherName: string;
   husbandName: string;
   bloodGroup: string;
   maritalStatus: string;

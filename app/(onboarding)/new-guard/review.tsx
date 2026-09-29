@@ -172,6 +172,7 @@ export default function ReviewScreen() {
         <Card style={styles.card}>
           <Text style={styles.cardTitle}>Personal Details</Text>
           <DetailRow label="Father's Name" value={data.personal.fatherName} />
+          <DetailRow label="Mother's Name" value={data.personal.motherName} />
           {data.personal.gender === "Female" && (
             <DetailRow
               label="Husband's Name"

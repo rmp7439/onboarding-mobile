@@ -71,6 +71,7 @@ export interface OnboardingData {
     firstName: string;
     surname: string;
     fatherName: string;
+    motherName: string;
     husbandName: string;
     gender: string;
     dob: string;
@@ -132,6 +133,7 @@ const INITIAL_DATA: OnboardingData = {
     firstName: "",
     surname: "",
     fatherName: "",
+    motherName: "",
     husbandName: "",
     gender: "",
     dob: "",

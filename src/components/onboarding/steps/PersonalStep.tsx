@@ -14,6 +14,7 @@ interface StepProps {
 }
 
 export function PersonalStep({ formData, updateField, errors }: StepProps) {
+  const motherNameRef = useRef<TextInput>(null);
   const husbandNameRef = useRef<TextInput>(null);
 
   return (
@@ -26,9 +27,22 @@ export function PersonalStep({ formData, updateField, errors }: StepProps) {
           onChangeText={(text) => updateField("fatherName", text)}
           autoCapitalize="characters"
           returnKeyType="next"
+          onSubmitEditing={() => motherNameRef.current?.focus()} // <-- UPDATED
+          submitBehavior="submit"
+        />
+
+        <Input
+          ref={motherNameRef}
+          label="Mother's Name"
+          value={formData.motherName}
+          error={errors.motherName}
+          onChangeText={(text) => updateField("motherName", text)}
+          autoCapitalize="characters"
+          returnKeyType={formData.gender === "Female" ? "next" : "done"}
           onSubmitEditing={() => {
             if (formData.gender === "Female") husbandNameRef.current?.focus();
           }}
+          submitBehavior="submit"
         />
 
         {formData.gender === "Female" && (

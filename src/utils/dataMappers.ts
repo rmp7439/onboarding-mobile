@@ -83,6 +83,7 @@ export const mapEmployeeData = (data: OnboardingData) => {
     firstName: data.personal.firstName.toUpperCase(),
     surname: data.personal.surname.toUpperCase(),
     fatherName: data.personal.fatherName.toUpperCase(),
+    motherName: data.personal.motherName ? data.personal.motherName.toUpperCase() : null,
     husbandName: data.personal.husbandName ? data.personal.husbandName.toUpperCase() : null,
     gender: data.personal.gender.toUpperCase(),
     bloodGroup: mapBloodGroup(data.personal.bloodGroup),
