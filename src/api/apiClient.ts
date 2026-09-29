@@ -61,17 +61,6 @@ async function safeRequest(endpoint: string, options: RequestInit = {}) {
   }
 }
 
-// Safely convert local file URIs to genuine React Native Blobs using Expo's modern File API
-async function uriToBlob(uri: string, mimeType: string): Promise<Blob> {
-  try {
-    const file = new File(uri);
-    const arrayBuffer = await file.arrayBuffer();
-    return new Blob([arrayBuffer], { type: mimeType });
-  } catch (error: any) {
-    throw new Error(`Unable to read local file: ${error.message || uri}`);
-  }
-}
-
 export const api = {
   userLogin: (userId: string, password: string) => {
     return safeRequest("/auth/login", {
@@ -97,16 +86,14 @@ export const api = {
   uploadSelfie: async (employeeId: string, photoUri: string) => {
     const filename = String(photoUri.split("/").pop() || "selfie.jpg");
 
-    const ext = filename.split(".").pop()?.toLowerCase();
-    let mimeType = "image/jpeg";
-    if (ext === "png") {
-      mimeType = "image/png";
+    const file = new File(photoUri);
+
+    if (!file) {
+      throw new Error("Unable to read selfie file.");
     }
 
-    const blob = await uriToBlob(photoUri, mimeType);
-
     const formData = new FormData();
-    formData.append("selfie", blob, filename);
+    formData.append("selfie", file, filename);
 
     return safeRequest(`/employee/${employeeId}/selfie`, {
       method: "POST",
@@ -129,18 +116,14 @@ export const api = {
   ) => {
     const filename = String(fileUri.split("/").pop() || "document.jpg");
 
-    const ext = filename.split(".").pop()?.toLowerCase();
-    let mimeType = "image/jpeg";
-    if (ext === "png") {
-      mimeType = "image/png";
-    } else if (ext === "pdf") {
-      mimeType = "application/pdf";
+    const file = new File(fileUri);
+
+    if (!file) {
+      throw new Error("Unable to read document file.");
     }
 
-    const blob = await uriToBlob(fileUri, mimeType);
-
     const formData = new FormData();
-    formData.append("document", blob, filename);
+    formData.append("document", file, filename);
     formData.append("type", String(type));
 
     if (slotId) {
@@ -197,6 +180,13 @@ export const api = {
   markNotificationsRead: (employeeId: string) => {
     return safeRequest(`/notifications/read/${employeeId}`, {
       method: "PATCH",
+    });
+  },
+
+  submitEmployeeUpdate: (updateData: any) => {
+    return safeRequest("/employee/update-request", {
+      method: "POST",
+      body: JSON.stringify(updateData),
     });
   },
 };

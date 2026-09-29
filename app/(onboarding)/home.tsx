@@ -83,9 +83,10 @@ export default function HomeScreen() {
     router.push("/(onboarding)/new-guard/employee-details");
   };
 
+  // UPDATED: 6 items * 64px height = 384
   const contentHeight = animation.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 320],
+    outputRange: [0, 384],
   });
 
   const iconRotation = animation.interpolate({
@@ -125,6 +126,23 @@ export default function HomeScreen() {
               <Text style={styles.menuItemIcon}>📝</Text>
               <View style={styles.menuItemTextContainer}>
                 <Text style={styles.menuItemText}>Register New Employee</Text>
+              </View>
+            </Pressable>
+
+            {/* NEW ADDITION: Register for Updation */}
+            <Pressable
+              style={({ pressed }) => [
+                styles.menuItem,
+                pressed && styles.menuItemPressed,
+              ]}
+              onPress={() => {
+                lightImpact();
+                router.push("./(onboarding)/update-guard");
+              }}
+            >
+              <Text style={styles.menuItemIcon}>🔄</Text>
+              <View style={styles.menuItemTextContainer}>
+                <Text style={styles.menuItemText}>Register for Updation</Text>
               </View>
             </Pressable>
 

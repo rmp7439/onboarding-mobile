@@ -26,6 +26,40 @@ export interface DocumentGroupState {
   slots: DocumentSlotState[];
 }
 
+export type UpdateForOption = "Bank Details" | "Mobile Number" | "Aadhar Details" | "Other Updates" | "";
+
+export interface UpdationData {
+  employeeCode: string;
+  firstName: string;
+  surname: string;
+  fatherName: string;
+  updateFor: UpdateForOption;
+  bank: {
+    accountHolderName: string;
+    bankName: string;
+    accountNumber: string;
+    ifsc: string;
+    micr: string;
+  };
+  bankDocumentUri: string | null;
+  bankDocumentFilename: string | null;
+  mobile: {
+    mobile: string;
+  };
+  aadhaar: {
+    aadhaar: string;
+    frontUri: string | null;
+    frontFilename: string | null;
+    backUri: string | null;
+    backFilename: string | null;
+  };
+  other: {
+    description: string;
+    documentUri: string | null;
+    documentFilename: string | null;
+  };
+}
+
 export interface OnboardingData {
   isEditMode: boolean;
   editEmployeeId: string | null;
@@ -76,6 +110,9 @@ export interface OnboardingData {
   selfieUri: string | null;
   uploadedDocuments: string[];
   documentsState: DocumentGroupState[];
+  
+  // Isolated state for "Register for Updation" flow
+  updationData: UpdationData;
 }
 
 interface OnboardingContextType {
@@ -128,6 +165,26 @@ const INITIAL_DATA: OnboardingData = {
   selfieUri: null,
   uploadedDocuments: [],
   documentsState: [],
+
+  updationData: {
+    employeeCode: "",
+    firstName: "",
+    surname: "",
+    fatherName: "",
+    updateFor: "",
+    bank: {
+      accountHolderName: "",
+      bankName: "",
+      accountNumber: "",
+      ifsc: "",
+      micr: "",
+    },
+    bankDocumentUri: null,
+    bankDocumentFilename: null,
+    mobile: { mobile: "" },
+    aadhaar: { aadhaar: "", frontUri: null, frontFilename: null, backUri: null, backFilename: null },
+    other: { description: "", documentUri: null, documentFilename: null },
+  }
 };
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(
