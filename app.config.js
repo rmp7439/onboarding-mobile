@@ -3,7 +3,7 @@ export default ({ config }) => {
     ...config,
     name: "Onboarding",
     slug: "onboarding-app",
-    version: "1.0.3",
+    version: "1.0.4",
     runtimeVersion: {
       policy: "appVersion"
     },

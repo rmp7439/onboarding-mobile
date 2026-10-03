@@ -128,7 +128,7 @@ export function EmploymentStep({
 
         <Input
           ref={firstNameRef}
-          label="First Name"
+          label="Name as per Aadhaar"
           value={formData.firstName}
           error={errors.firstName}
           onChangeText={(text) => updateField("firstName", text)}
