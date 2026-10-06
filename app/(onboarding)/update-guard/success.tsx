@@ -12,7 +12,7 @@ export default function UpdateSuccessScreen() {
   const handleAnother = () => {
     lightImpact();
     resetData();
-    router.replace("./(onboarding)/update-guard");
+    router.replace("/(onboarding)/update-guard");
   };
 
   const handleDashboard = () => {

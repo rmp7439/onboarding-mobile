@@ -107,12 +107,18 @@ export default function UpdateEmployeeScreen() {
       mobile: { mobile: "" },
       aadhaar: {
         aadhaar: "",
+        nameAsPerAadhaar: "",
+        dob: "",
+        address: "",
         frontUri: null,
         frontFilename: null,
         backUri: null,
         backFilename: null,
       },
-      other: { description: "", documentUri: null, documentFilename: null },
+      other: { 
+        description: "", 
+        documents: Array(5).fill({ uri: null, filename: null }) 
+      },
     };
 
     // Keep data ONLY for the currently selected update type

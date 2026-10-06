@@ -14,6 +14,7 @@ import {
   SectionTitle,
   Button,
   Input,
+  DateInput,
 } from "../../../src/components";
 import { colors, spacing, typography, radius } from "../../../src/theme";
 import { lightImpact, warning } from "../../../src/utils/haptics";
@@ -27,6 +28,11 @@ export default function UpdateAadhaarScreen() {
   const { openPicker, PickerComponent } = useImagePickerAction();
 
   const [aadhaar, setAadhaar] = useState(updationData.aadhaar.aadhaar);
+  const [nameAsPerAadhaar, setNameAsPerAadhaar] = useState(
+    updationData.aadhaar.nameAsPerAadhaar,
+  );
+  const [dob, setDob] = useState(updationData.aadhaar.dob);
+  const [address, setAddress] = useState(updationData.aadhaar.address);
   const [frontUri, setFrontUri] = useState<string | null>(
     updationData.aadhaar.frontUri,
   );
@@ -41,6 +47,7 @@ export default function UpdateAadhaarScreen() {
   );
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const currentYear = new Date().getFullYear();
 
   const handleContinue = () => {
     Keyboard.dismiss();
@@ -49,6 +56,18 @@ export default function UpdateAadhaarScreen() {
 
     if (!aadhaar.trim()) {
       newErrors.aadhaar = "Required";
+      isValid = false;
+    }
+    if (!nameAsPerAadhaar.trim()) {
+      newErrors.nameAsPerAadhaar = "Required";
+      isValid = false;
+    }
+    if (!dob.trim()) {
+      newErrors.dob = "Required";
+      isValid = false;
+    }
+    if (!address.trim()) {
+      newErrors.address = "Required";
       isValid = false;
     }
     if (!frontUri) {
@@ -70,7 +89,16 @@ export default function UpdateAadhaarScreen() {
     updateData({
       updationData: {
         ...updationData,
-        aadhaar: { aadhaar, frontUri, frontFilename, backUri, backFilename },
+        aadhaar: {
+          aadhaar,
+          nameAsPerAadhaar,
+          dob,
+          address,
+          frontUri,
+          frontFilename,
+          backUri,
+          backFilename,
+        },
       },
     });
     router.push("/(onboarding)/update-guard/preview");
@@ -148,7 +176,40 @@ export default function UpdateAadhaarScreen() {
             }}
             keyboardType="number-pad"
             maxLength={12}
-            returnKeyType="done"
+            returnKeyType="next"
+          />
+          <Input
+            label="Name as per Aadhar"
+            value={nameAsPerAadhaar}
+            error={errors.nameAsPerAadhaar}
+            onChangeText={(text) => {
+              setNameAsPerAadhaar(text.toUpperCase());
+              setErrors((p) => ({ ...p, nameAsPerAadhaar: "" }));
+            }}
+            autoCapitalize="characters"
+            returnKeyType="next"
+          />
+          <DateInput
+            label="DOB"
+            value={dob}
+            error={errors.dob}
+            onChange={(val) => {
+              setDob(val);
+              setErrors((p) => ({ ...p, dob: "" }));
+            }}
+            minYear={1947}
+            maxYear={currentYear}
+          />
+          <Input
+            label="Address"
+            value={address}
+            error={errors.address}
+            onChangeText={(text) => {
+              setAddress(text);
+              setErrors((p) => ({ ...p, address: "" }));
+            }}
+            multiline
+            autoCapitalize="words"
           />
         </Card>
 

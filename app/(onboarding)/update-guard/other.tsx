@@ -29,13 +29,7 @@ export default function UpdateOtherScreen() {
   const [description, setDescription] = useState(
     updationData.other.description,
   );
-  const [documentUri, setDocumentUri] = useState<string | null>(
-    updationData.other.documentUri,
-  );
-  const [documentFilename, setDocumentFilename] = useState<string | null>(
-    updationData.other.documentFilename,
-  );
-
+  const [documents, setDocuments] = useState(updationData.other.documents);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleContinue = () => {
@@ -45,10 +39,6 @@ export default function UpdateOtherScreen() {
 
     if (!description.trim()) {
       newErrors.description = "Required";
-      isValid = false;
-    }
-    if (!documentUri) {
-      newErrors.document = "Other Document is required";
       isValid = false;
     }
 
@@ -62,13 +52,21 @@ export default function UpdateOtherScreen() {
     updateData({
       updationData: {
         ...updationData,
-        other: { description, documentUri, documentFilename },
+        other: { description, documents },
       },
     });
     router.push("/(onboarding)/update-guard/preview");
   };
 
-  const isPdf = documentFilename?.toLowerCase().endsWith(".pdf");
+  const handlePickDocument = (index: number) => {
+    openPicker("document", (uri, name) => {
+      setDocuments((prev) => {
+        const updated = [...prev];
+        updated[index] = { uri, filename: name };
+        return updated;
+      });
+    });
+  };
 
   return (
     <Screen style={styles.container}>
@@ -83,7 +81,7 @@ export default function UpdateOtherScreen() {
         />
         <Card style={styles.card}>
           <Input
-            label="Other Update"
+            label="Other Update Description"
             value={description}
             error={errors.description}
             onChangeText={(text) => {
@@ -95,45 +93,49 @@ export default function UpdateOtherScreen() {
           />
         </Card>
 
-        <SectionTitle title="Other Document" style={styles.headerMargin} />
-        <Card style={styles.card}>
-          {documentUri ? (
-            <View style={styles.previewContainer}>
-              {isPdf ? (
-                <View style={styles.pdfPreview}>
-                  <Text style={styles.pdfText}>📄 PDF Document</Text>
-                </View>
-              ) : (
-                <Image
-                  source={{ uri: documentUri }}
-                  style={styles.imagePreview}
-                  resizeMode="cover"
+        {[0, 1, 2, 3, 4].map((index) => {
+          const doc = documents[index];
+          const isPdf = doc.filename?.toLowerCase().endsWith(".pdf");
+          return (
+            <View key={index} style={styles.docSection}>
+              <SectionTitle
+                title={`Other ${index + 1}`}
+                style={styles.headerMargin}
+              />
+              <Card style={styles.card}>
+                {doc.uri ? (
+                  <View style={styles.previewContainer}>
+                    {isPdf ? (
+                      <View style={styles.pdfPreview}>
+                        <Text style={styles.pdfText}>📄 PDF Document</Text>
+                      </View>
+                    ) : (
+                      <Image
+                        source={{ uri: doc.uri }}
+                        style={styles.imagePreview}
+                        resizeMode="cover"
+                      />
+                    )}
+                    <Text style={styles.filenameText} numberOfLines={1}>
+                      {doc.filename}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.emptyPreview}>
+                    <Text style={styles.emptyPreviewText}>
+                      No document selected
+                    </Text>
+                  </View>
+                )}
+                <Button
+                  title={doc.uri ? "Replace Document" : "Select Document"}
+                  variant={doc.uri ? "outline" : "primary"}
+                  onPress={() => handlePickDocument(index)}
                 />
-              )}
-              <Text style={styles.filenameText} numberOfLines={1}>
-                {documentFilename}
-              </Text>
+              </Card>
             </View>
-          ) : (
-            <View style={styles.emptyPreview}>
-              <Text style={styles.emptyPreviewText}>No document selected</Text>
-            </View>
-          )}
-          {errors.document && (
-            <Text style={styles.errorText}>{errors.document}</Text>
-          )}
-          <Button
-            title={documentUri ? "Replace Document" : "Select Document"}
-            variant={documentUri ? "outline" : "primary"}
-            onPress={() =>
-              openPicker("document", (uri, name) => {
-                setDocumentUri(uri);
-                setDocumentFilename(name);
-                setErrors((p) => ({ ...p, document: "" }));
-              })
-            }
-          />
-        </Card>
+          );
+        })}
       </ScrollView>
       <View style={styles.footer}>
         <Button
@@ -157,7 +159,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: spacing.xl },
   header: { marginBottom: spacing.md },
-  headerMargin: { marginTop: spacing.md, marginBottom: spacing.md },
+  headerMargin: { marginTop: spacing.md, marginBottom: spacing.sm },
+  docSection: { marginTop: spacing.sm },
   card: { padding: spacing.md, marginBottom: spacing.md },
   previewContainer: { alignItems: "center", marginBottom: spacing.md },
   imagePreview: {
@@ -202,12 +205,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     fontSize: typography.fontSize.sm,
     color: colors.textSecondary,
-    textAlign: "center",
-  },
-  errorText: {
-    color: colors.error,
-    fontSize: typography.fontSize.sm,
-    marginBottom: spacing.sm,
     textAlign: "center",
   },
   footer: {

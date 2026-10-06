@@ -48,6 +48,9 @@ export interface UpdationData {
   };
   aadhaar: {
     aadhaar: string;
+    nameAsPerAadhaar: string;
+    dob: string;
+    address: string;
     frontUri: string | null;
     frontFilename: string | null;
     backUri: string | null;
@@ -55,8 +58,10 @@ export interface UpdationData {
   };
   other: {
     description: string;
-    documentUri: string | null;
-    documentFilename: string | null;
+    documents: {
+      uri: string | null;
+      filename: string | null;
+    }[];
   };
 }
 
@@ -184,8 +189,8 @@ const INITIAL_DATA: OnboardingData = {
     bankDocumentUri: null,
     bankDocumentFilename: null,
     mobile: { mobile: "" },
-    aadhaar: { aadhaar: "", frontUri: null, frontFilename: null, backUri: null, backFilename: null },
-    other: { description: "", documentUri: null, documentFilename: null },
+    aadhaar: { aadhaar: "", nameAsPerAadhaar: "", dob: "", address: "", frontUri: null, frontFilename: null, backUri: null, backFilename: null },
+    other: { description: "", documents: Array(5).fill({ uri: null, filename: null }) },
   }
 };
 

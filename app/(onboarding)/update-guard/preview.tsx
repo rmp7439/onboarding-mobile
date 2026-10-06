@@ -81,16 +81,13 @@ export default function UpdateEmployeePreviewScreen() {
             "aadhaar_back",
           );
         }
-      } else if (
-        updationData.updateFor === "Other Updates" &&
-        updationData.other.documentUri
-      ) {
-        await api.uploadDocument(
-          empId,
-          "OTHER",
-          updationData.other.documentUri,
-          "update_doc",
-        );
+      } else if (updationData.updateFor === "Other Updates") {
+        for (let i = 0; i < 5; i++) {
+          const doc = updationData.other.documents[i];
+          if (doc && doc.uri) {
+            await api.uploadDocument(empId, "OTHER", doc.uri, `other_${i + 1}`);
+          }
+        }
       }
 
       success();
@@ -203,9 +200,15 @@ export default function UpdateEmployeePreviewScreen() {
           <Card style={styles.card}>
             <Text style={styles.cardTitle}>Aadhar Details</Text>
             <DetailRow
-              label="New Aadhar Number"
+              label="Aadhar Number"
               value={updationData.aadhaar.aadhaar}
             />
+            <DetailRow
+              label="Name as per Aadhar"
+              value={updationData.aadhaar.nameAsPerAadhaar}
+            />
+            <DetailRow label="DOB" value={updationData.aadhaar.dob} />
+            <DetailRow label="Address" value={updationData.aadhaar.address} />
           </Card>
         )}
 
@@ -224,24 +227,38 @@ export default function UpdateEmployeePreviewScreen() {
             updationData.bankDocumentFilename,
             "Bank Document",
           )}
+
         {updationData.updateFor === "Aadhar Details" &&
           renderDocumentPreview(
             updationData.aadhaar.frontUri,
             updationData.aadhaar.frontFilename,
             "Aadhar Front Photo",
           )}
+
         {updationData.updateFor === "Aadhar Details" &&
           renderDocumentPreview(
             updationData.aadhaar.backUri,
             updationData.aadhaar.backFilename,
             "Aadhar Back Photo",
           )}
+
         {updationData.updateFor === "Other Updates" &&
-          renderDocumentPreview(
-            updationData.other.documentUri,
-            updationData.other.documentFilename,
-            "Other Document",
-          )}
+          updationData.other.documents.map((doc, idx) => (
+            <View key={idx}>
+              {doc.uri ? (
+                renderDocumentPreview(doc.uri, doc.filename, `Other ${idx + 1}`)
+              ) : (
+                <Card style={styles.card}>
+                  <Text style={styles.cardTitle}>{`Other ${idx + 1}`}</Text>
+                  <View style={styles.emptyPreview}>
+                    <Text style={styles.emptyPreviewText}>
+                      - Not uploaded -
+                    </Text>
+                  </View>
+                </Card>
+              )}
+            </View>
+          ))}
       </ScrollView>
 
       <View style={styles.footer}>
@@ -325,6 +342,21 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.md,
     color: colors.primary,
     fontWeight: typography.fontWeight.bold,
+  },
+  emptyPreview: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: "dashed",
+  },
+  emptyPreviewText: {
+    color: colors.textSecondary,
+    fontSize: typography.fontSize.sm,
   },
   filenameText: {
     marginTop: spacing.xs,

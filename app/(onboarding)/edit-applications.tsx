@@ -78,7 +78,6 @@ export default function EditApplicationsScreen() {
 
   const handleEditUpdate = (item: any) => {
     lightImpact();
-    // Hydrate the update context directly from the existing rejected/returned request payload
     updateData({
       updationData: {
         employeeCode: item.employeeCode,
@@ -109,9 +108,21 @@ export default function EditApplicationsScreen() {
             : { mobile: "" },
         aadhaar:
           item.updateCategory === "AADHAAR_DETAILS"
-            ? item.updateData
+            ? {
+                aadhaar: item.updateData.aadhaar || "",
+                nameAsPerAadhaar: item.updateData.nameAsPerAadhaar || "",
+                dob: item.updateData.dob || "",
+                address: item.updateData.address || "",
+                frontUri: null,
+                frontFilename: null,
+                backUri: null,
+                backFilename: null,
+              }
             : {
                 aadhaar: "",
+                nameAsPerAadhaar: "",
+                dob: "",
+                address: "",
                 frontUri: null,
                 frontFilename: null,
                 backUri: null,
@@ -119,8 +130,14 @@ export default function EditApplicationsScreen() {
               },
         other:
           item.updateCategory === "OTHER_UPDATES"
-            ? item.updateData
-            : { description: "", documentUri: null, documentFilename: null },
+            ? { 
+                description: item.updateData.description || "", 
+                documents: Array(5).fill({ uri: null, filename: null }) 
+              }
+            : { 
+                description: "", 
+                documents: Array(5).fill({ uri: null, filename: null }) 
+              },
         bankDocumentUri: null,
         bankDocumentFilename: null,
       },
