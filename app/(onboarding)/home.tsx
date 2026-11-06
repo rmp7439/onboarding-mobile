@@ -174,7 +174,7 @@ export default function HomeScreen() {
             >
               <Text style={styles.menuItemIcon}>✏️</Text>
               <View style={styles.menuItemTextContainer}>
-                <Text style={styles.menuItemText}>Edit Applications</Text>
+                <Text style={styles.menuItemText}>Applications Rejected</Text>
               </View>
               {actionableCount > 0 && (
                 <View style={styles.badge}>
