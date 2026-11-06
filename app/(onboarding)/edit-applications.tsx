@@ -130,13 +130,13 @@ export default function EditApplicationsScreen() {
               },
         other:
           item.updateCategory === "OTHER_UPDATES"
-            ? { 
-                description: item.updateData.description || "", 
-                documents: Array(5).fill({ uri: null, filename: null }) 
+            ? {
+                description: item.updateData.description || "",
+                documents: Array(5).fill({ uri: null, filename: null }),
               }
-            : { 
-                description: "", 
-                documents: Array(5).fill({ uri: null, filename: null }) 
+            : {
+                description: "",
+                documents: Array(5).fill({ uri: null, filename: null }),
               },
         bankDocumentUri: null,
         bankDocumentFilename: null,
@@ -167,9 +167,6 @@ export default function EditApplicationsScreen() {
     const subtitle = isUpdate
       ? `${item.firstName} ${item.surname} (${item.employeeCode})`
       : `Code: ${item.employeeCode || "Pending Assignment"}`;
-    const reason = isUpdate
-      ? item.correctionRemark || item.rejectReason
-      : item.correctionRemark || item.rejectReason;
 
     return (
       <Card style={styles.card}>
@@ -187,9 +184,29 @@ export default function EditApplicationsScreen() {
         <Text style={styles.dateText}>{subtitle}</Text>
 
         <View style={styles.reasonContainer}>
-          <Text style={styles.reasonText} numberOfLines={3}>
-            {reason || "Action required."}
-          </Text>
+          {!isUpdate &&
+          item.status.toUpperCase() === "REJECTED" &&
+          item.rejectReason ? (
+            <>
+              <Text
+                style={[
+                  styles.reasonText,
+                  { fontWeight: "bold", marginBottom: 2 },
+                ]}
+              >
+                Reason for Rejection
+              </Text>
+              <Text style={styles.reasonText}>{item.rejectReason}</Text>
+            </>
+          ) : (
+            <Text style={styles.reasonText} numberOfLines={3}>
+              {isUpdate
+                ? item.correctionRemark ||
+                  item.rejectReason ||
+                  "Action required."
+                : item.correctionRemark || "Action required."}{" "}
+            </Text>
+          )}
         </View>
 
         <Text style={styles.dateText}>Last Updated: {date}</Text>

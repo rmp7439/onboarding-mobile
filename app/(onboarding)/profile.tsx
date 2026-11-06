@@ -276,10 +276,10 @@ export default function ProfileScreen() {
             </Text>
           </View>
         </Card>
-      ) : profile.status.toUpperCase() === "REJECTED" &&
-        profile.rejectReason ? (
+      ) : profile.status.toUpperCase() === "REJECTED" && profile.rejectReason ? (
         <Card style={[styles.detailsCard, styles.rejectionCard]}>
           <Text style={styles.rejectionTitle}>Application Rejected</Text>
+          <Text style={[styles.rejectionBody, { fontWeight: "bold", marginBottom: 4 }]}>Reason for Rejection</Text>
           <Text style={styles.rejectionBody}>{profile.rejectReason}</Text>
         </Card>
       ) : null}
