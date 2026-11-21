@@ -1,4 +1,4 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+# Learn more https://docs.expo.dev/guides/using-the-gitignore/
 
 # dependencies
 node_modules/
@@ -9,13 +9,16 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Native
+# Native & signing credentials
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
 *.p8
 *.p12
 *.key
+*.pem
+*.pfx
 *.mobileprovision
 
 # Metro
@@ -28,10 +31,21 @@ yarn-error.*
 
 # macOS
 .DS_Store
-*.pem
 
-# local env files
+# Environment files
+.env
+.env.*
+.env.local
+.env.production
+.env.development
 .env*.local
+!.env.example
+
+# Firebase / service-account credentials
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
+*service-account*.json
 
 # typescript
 *.tsbuildinfo
@@ -44,5 +58,3 @@ app-example
 
 # RepoSync output
 mobile.txt
-
-google-services.json
