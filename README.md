@@ -1,50 +1,45 @@
-# Welcome to your Expo app 👋
+# Employee Onboarding — Mobile App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A React Native application for field staff to register employees, submit documents and manage onboarding applications.
 
-## Get started
+## Features
 
-1. Install dependencies
+- Guided employee registration and application review
+- Portrait capture and document uploads
+- Employee search and profile updates
+- Application correction workflows
+- Push notifications
 
-   ```bash
-   npm install
-   ```
+## Technology stack
 
-2. Start the app
+React Native · Expo · TypeScript · Expo Router
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Getting started
 
 ```bash
-npm run reset-project
+npm ci
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Set `EXPO_PUBLIC_API_URL` to your development backend's API base URL, including `/api`, before starting. Otherwise, the application falls back to its configured hosted backend.
 
-## Learn more
+Native Android builds require the appropriate Firebase configuration through `GOOGLE_SERVICES_JSON` or a local `google-services.json` file. Keep credentials and signing keys out of version control.
 
-To learn more about developing your project with Expo, look at the following resources:
+Run lint checks with `npm run lint`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Repository structure
 
-## Join the community
+| Directory | Purpose |
+| --- | --- |
+| `app/` | Expo Router screens and onboarding workflows |
+| `src/api/` | Backend API client |
+| `src/components/` | Reusable UI and form components |
+| `src/context/` | Onboarding state |
+| `src/services/` | Notification integration |
 
-Join our community of developers creating universal apps.
+## Related repositories
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Backend API](https://github.com/rmp7439/onboarding-backend)
+- [Administration dashboard](https://github.com/rmp7439/onboarding-admin)
+
+Use synthetic employee records and documents for development and testing.
