@@ -2,6 +2,10 @@
 
 A React Native application for field staff to register employees, submit documents and manage onboarding applications.
 
+## Architecture
+
+![Static architecture diagram](docs/architecture.svg)
+
 ## Features
 
 - Guided employee registration and application review
