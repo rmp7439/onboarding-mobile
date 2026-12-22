@@ -17,6 +17,7 @@ export type RegistrationDraft = {
   form: EmployeeFormData;
   step: number;
   submissionStarted: boolean;
+  submission?: { id: string; slots: string[] };
 };
 
 export interface SecureValues {
@@ -49,7 +50,14 @@ function decode(value: string): RegistrationDraft {
   if (parsed?.version !== 1 || typeof parsed.submissionStarted !== "boolean") {
     throw new Error("Unsupported draft");
   }
-  return snapshot(parsed.form, parsed.step, parsed.submissionStarted);
+  const draft = snapshot(parsed.form, parsed.step, parsed.submissionStarted);
+  if (parsed.submission !== undefined) {
+    const { id, slots } = parsed.submission;
+    if (!draft.submissionStarted || typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id) || !Array.isArray(slots) ||
+        slots.length > 24 || slots.some((s: unknown) => typeof s !== "string" || !/^[a-z0-9_]+$/.test(s))) throw new Error("Invalid submission draft");
+    draft.submission = { id, slots };
+  }
+  return draft;
 }
 
 // Split by Unicode code point so no native storage conversion splits surrogate pairs.
@@ -153,6 +161,18 @@ export function createDraftStore(storage: SecureValues) {
         const draft = await read(base);
         if (!draft) throw new Error("Registration draft unavailable");
         if (!draft.submissionStarted) await write(base, { ...draft, submissionStarted: true });
+      });
+    },
+    beginSubmission(owner: string, id: string, slots: string[]) {
+      return serial(async () => {
+        const base = prefix(owner);
+        const draft = await read(base);
+        if (!draft) throw new Error("Registration draft unavailable");
+        if (draft.submission) return draft.submission;
+        if (draft.submissionStarted) throw new Error("Check My Applications for the previous submission first.");
+        const submission = { id, slots: [...slots] };
+        await write(base, { ...draft, submissionStarted: true, submission });
+        return submission;
       });
     },
     clear(owner: string) {

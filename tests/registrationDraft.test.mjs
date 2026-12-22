@@ -126,3 +126,29 @@ test('corrupt committed draft fails closed, never silently replaces it', async (
   await assert.rejects(store.open('a'));
   await assert.rejects(store.save('a', 0, sample(), 2));
 });
+
+test('submission ID and manifest persist before any upload; retry does not change them', async () => {
+  const native = new FakeSecureStore();
+  const store = createDraftStore(native);
+  await store.save('a', 0, sample(), 6);
+  const id = 'd28a8dde-e3a8-4315-9a55-76ffc0010101';
+  const slots = ['selfie', 'aadhaar_front', 'aadhaar_back', 'pan_main'];
+  await store.beginSubmission('a', id, slots);
+  const restored = createDraftStore(native);
+  assert.deepEqual((await restored.open('a')).draft.submission, {id, slots});
+  assert.deepEqual(await restored.beginSubmission('a', 'd28a8dde-e3a8-4315-9a55-76ffc0010102', ['selfie']), {id, slots});
+  assert.equal(await restored.save('a', 0, sample(), 2), false);
+  assert.equal((await restored.open('b')).draft, null);
+  await restored.clear('a');
+  assert.equal((await restored.open('a')).draft, null);
+});
+
+test('failed submission journal write does not mark an unstarted draft as submitted', async () => {
+  const native = new FakeSecureStore();
+  const store = createDraftStore(native);
+  await store.save('a', 0, sample(), 6);
+  native.failSet = key => key.endsWith('.active');
+  await assert.rejects(store.beginSubmission('a', 'd28a8dde-e3a8-4315-9a55-76ffc0010101', ['selfie']));
+  native.failSet = null;
+  assert.equal((await createDraftStore(native).open('a')).draft.submissionStarted, false);
+});

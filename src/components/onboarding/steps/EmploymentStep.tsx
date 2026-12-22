@@ -164,18 +164,11 @@ export function EmploymentStep({
         />
 
         <GenderSelector
+          required
           value={formData.gender}
           onChange={(val) => updateField("gender", val)}
         />
-        {errors.gender && (
-          <Input
-            label=""
-            value=""
-            error={errors.gender}
-            editable={false}
-            style={{ display: "none" }}
-          />
-        )}
+        {errors.gender && <Text style={{color: colors.error, marginTop: spacing.xs}}>{errors.gender}</Text>}
 
         <DateInput
           label="Date of Birth"

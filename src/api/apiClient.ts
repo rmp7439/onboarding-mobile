@@ -5,9 +5,17 @@ const API_URL =
   process.env.EXPO_PUBLIC_API_URL ||
   "https://onboarding-backend-9uf0.onrender.com/api";
 
-async function safeRequest(endpoint: string, options: RequestInit = {}) {
+export class ApiRequestError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+  get retryable() { return this.status === 0 || this.status === 429 || this.status >= 500; }
+}
+export type SubmissionStatus = { id: string; state: "ACTIVE" | "COMPLETED" | "DISCARDING" | "DISCARDED"; slots: string[]; received: string[] };
+async function safeRequest(endpoint: string, options: RequestInit = {}, owner?: string) {
+  const controller = owner ? new AbortController() : undefined;
+  const timeout = controller ? setTimeout(() => controller.abort(), endpoint.endsWith("/current") ? 5000 : 90000) : undefined;
   try {
     const session = await Session.getEmployeeSession();
+    if (owner && session?.employeeId !== owner) throw new ApiRequestError("Session changed. Sign in again.", 401);
     const headers = new Headers(options.headers || {});
 
     if (session?.token) {
@@ -22,6 +30,7 @@ async function safeRequest(endpoint: string, options: RequestInit = {}) {
 
     const response = await fetch(`${API_URL}${endpoint}`, {
       ...options,
+      ...(controller ? {signal: controller.signal} : {}),
       headers,
     });
 
@@ -32,36 +41,53 @@ async function safeRequest(endpoint: string, options: RequestInit = {}) {
       try {
         result = await response.json();
       } catch {
-        throw new Error("Invalid response from server. Please try again.");
+        throw new ApiRequestError("Invalid response from server. Please try again.", 503);
       }
     } else {
-      if (response.status === 401) throw new Error("401_UNAUTHORIZED");
-      if (response.status === 404) throw new Error("404_NOT_FOUND");
-      if (!response.ok) throw new Error(`Server error: ${response.status}`);
+      if (response.status === 401) throw new ApiRequestError("401_UNAUTHORIZED", 401);
+      if (response.status === 404) throw new ApiRequestError("404_NOT_FOUND", 404);
+      if (!response.ok) throw new ApiRequestError(`Server error: ${response.status}`, response.status);
 
-      throw new Error("Invalid response format from server.");
+      throw new ApiRequestError("Invalid response format from server.", 503);
     }
 
     if (!response.ok) {
-      if (response.status === 401) throw new Error("401_UNAUTHORIZED");
-      if (response.status === 404) throw new Error("404_NOT_FOUND");
+      if (response.status === 401) throw new ApiRequestError("401_UNAUTHORIZED", 401);
+      if (response.status === 404) throw new ApiRequestError("404_NOT_FOUND", 404);
 
-      throw new Error(result.error || "An unexpected error occurred.");
+      throw new ApiRequestError(result.error || "An unexpected error occurred.", response.status);
     }
 
     return result.data;
   } catch (error: unknown) {
+    if (controller?.signal.aborted) throw new ApiRequestError("Request timed out. Please retry.", 0);
     if (
       error instanceof Error &&
       (error.message === "Network request failed" || error.name === "TypeError")
     ) {
-      throw new Error("Network unavailable. Please check your connection.");
+      throw new ApiRequestError("Network unavailable. Please check your connection.", 0);
     }
     throw error;
-  }
+  } finally { if (timeout) clearTimeout(timeout); }
 }
 
 export const api = {
+  currentSubmission: (owner: string): Promise<SubmissionStatus | null> => safeRequest("/registration-submissions/current", {}, owner),
+  getSubmission: (owner: string, id: string): Promise<SubmissionStatus> => safeRequest(`/registration-submissions/${id}`, {}, owner),
+  startSubmission: (owner: string, id: string, form: unknown, slots: string[]): Promise<SubmissionStatus> =>
+    safeRequest("/registration-submissions", {method: "POST", body: JSON.stringify({id, form, slots})}, owner),
+  uploadSubmissionFile: async (owner: string, id: string, slot: string, uri: string): Promise<SubmissionStatus> => {
+    const file = new File(uri);
+    if (!file.exists) throw new ApiRequestError("File is no longer available. Select it again.", 400);
+    const body = new FormData();
+    body.append("file", file, file.name || "image.jpg");
+    return safeRequest(`/registration-submissions/${id}/files/${slot}`, {method: "POST", body}, owner);
+  },
+  completeSubmission: (owner: string, id: string): Promise<SubmissionStatus> =>
+    safeRequest(`/registration-submissions/${id}/complete`, {method: "POST"}, owner),
+  discardSubmission: (owner: string, id: string): Promise<SubmissionStatus> =>
+    safeRequest(`/registration-submissions/${id}`, {method: "DELETE"}, owner),
+
   userLogin: (userId: string, password: string) => {
     return safeRequest("/auth/login", {
       method: "POST",

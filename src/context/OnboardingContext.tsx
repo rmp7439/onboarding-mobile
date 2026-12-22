@@ -66,6 +66,7 @@ export interface UpdationData {
 }
 
 export interface OnboardingData {
+  registrationSubmissionId?: string;
   isEditMode: boolean;
   editEmployeeId: string | null;
   existingDocuments: string[];

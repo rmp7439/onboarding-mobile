@@ -91,7 +91,7 @@ export function useEmployeeForm(initialForm?: EmployeeFormData) {
         check("firstName", formData.firstName.length > 0, "Required");
         check("surname", formData.surname.length > 0, "Required");
         check("mobileNumber", formData.mobileNumber.length === 10, "Must be 10 digits");
-        if (isReq("gender") || formData.gender.length > 0) check("gender", formData.gender.length > 0, "Required");
+        check("gender", formData.gender.length > 0, "Required");
         check("dateOfBirth", formData.dateOfBirth.length === 10, "Required");
       } 
       else if (step === 2) {

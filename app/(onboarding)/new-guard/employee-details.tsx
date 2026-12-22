@@ -27,6 +27,8 @@ import { colors, spacing } from "../../../src/theme";
 import { lightImpact, warning } from "../../../src/utils/haptics";
 import { registrationDraft, isDraftStorageAvailable } from "../../../src/drafts/registrationDraft";
 import type { EmployeeFormData } from "../../../src/types/EmployeeForm";
+import { formToOnboarding } from "../../../src/utils/dataMappers";
+import { api } from "../../../src/api/apiClient";
 import type { RegistrationDraft } from "../../../src/drafts/draftStore";
 
 const TOTAL_STEPS = 6;
@@ -64,6 +66,7 @@ export default function EmployeeDetailsScreen() {
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [discarding, setDiscarding] = useState(false);
+  const [serverId, setServerId] = useState<string | null>(null);
   const isEdit = data.isEditMode;
 
   useEffect(() => {
@@ -80,9 +83,13 @@ export default function EmployeeDetailsScreen() {
         return;
       }
       const result = await registrationDraft.open(ownerId);
+      // Discover an unfinished server submission even after reinstall or on another device.
+      // Offline form drafts remain usable; the server still enforces one open submission.
+      const current = result.draft?.submission ? null : await api.currentSubmission(ownerId).catch(() => null);
       if (mounted) {
+        setServerId(result.draft?.submission?.id ?? current?.id ?? null);
         setEntry(result);
-        setSelected(!result.draft);
+        setSelected(!result.draft && !current);
         setLoadError(false);
       }
     }).catch(() => { if (mounted) setLoadError(true); });
@@ -119,6 +126,14 @@ export default function EmployeeDetailsScreen() {
     </Screen>
   );
   if (!entry) return <Screen><ActivityIndicator color={colors.primary} /></Screen>;
+  if (serverId) return (
+    <Screen>
+      <SectionTitle title="Unfinished submission" />
+      <Text style={styles.draftMessage}>Resume the same registration. Files already uploaded will not be uploaded again.</Text>
+      <Button title="Resume upload" onPress={() => router.replace({pathname: "/(onboarding)/new-guard/resume", params: {id: serverId}})} />
+      <Button title="Back" variant="outline" onPress={() => router.back()} />
+    </Screen>
+  );
   if (!selected && entry.draft) return (
     <Screen>
       <SectionTitle title={entry.draft.submissionStarted ? "Submission may be incomplete" : "Unfinished Application"} />
@@ -186,60 +201,7 @@ function EmployeeDetailsForm({ initialDraft, draftRevision, draftUnavailable }: 
   const scrollRefs = useRef<(ScrollView | null)[]>([]);
 
   const handleFinalSubmit = useCallback(() => {
-    updateData({
-      employment: {
-        joiningDate: formData.dateOfJoining,
-        unit: formData.unitSite,
-      },
-      personal: {
-        firstName: formData.firstName,
-        surname: formData.surname,
-        fatherName: formData.fatherName,
-        husbandName: formData.husbandName,
-        motherName: formData.motherName,
-        gender: formData.gender,
-        dob: formData.dateOfBirth,
-        mobile: formData.mobileNumber,
-        bloodGroup: formData.bloodGroup,
-        maritalStatus: formData.maritalStatus,
-        highestEducation: formData.highestEducation,
-      },
-      identity: {
-        aadhaar: formData.aadhaarNumber,
-        pan: formData.panNumber,
-        uan: formData.uanNumber,
-        esic: formData.esicNumber,
-        drivingLicence: formData.drivingLicence,
-      },
-      address: {
-        permanent: formData.permanentAddress,
-        current: formData.currentAddress,
-        city: formData.city,
-        state: formData.state,
-        pinCode: formData.pinCode,
-        permanentPoliceStation: formData.permanentPoliceStation,
-        currentCity: formData.currentCity,
-        currentState: formData.currentState,
-        currentPinCode: formData.currentPinCode,
-      },
-      bank: {
-        bankName: formData.bankName,
-        accountHolderName: formData.accountHolderName,
-        accountNumber: formData.accountNumber,
-        ifsc: formData.ifscCode,
-        micr: formData.micrCode,
-      },
-      nominee: {
-        name: formData.nomineeName,
-        relation: formData.nomineeRelation,
-        mobile: formData.nomineeMobile,
-      },
-      emergencyContact: {
-        name: formData.em1Name,
-        relation: formData.em1Relation,
-        mobile: formData.em1Mobile,
-      },
-    });
+    updateData(formToOnboarding(formData));
 
     router.push("/(onboarding)/new-guard/capture-photo");
   }, [formData, updateData, router]);
