@@ -4,7 +4,7 @@ export default ({ config }) => {
     ...config,
     name: local ? "Onboarding Test" : "Onboarding",
     slug: "onboarding-app",
-    version: "1.0.6",
+    version: "1.0.7",
     runtimeVersion: {
       policy: "appVersion"
     },
