@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, AppState, Text, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Button, Card, Screen, SectionTitle } from "../../../src/components";
+import { RetrySchedule } from "../../../src/api/retrySchedule";
 import { api, ApiRequestError, SubmissionStatus } from "../../../src/api/apiClient";
 import { useOnboarding } from "../../../src/context/OnboardingContext";
 import { registrationDraft } from "../../../src/drafts/registrationDraft";
@@ -40,22 +41,31 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
   const needsPass = useRef(false);
   const alive = useRef(true);
   const enabled = useRef(false);
-  const retries = useRef(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retry = useRef(new RetrySchedule());
   const discardRequested = useRef(false);
-  const stop = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };
+
   useEffect(() => {
     alive.current = true;
     const subscription = AppState.addEventListener("change", state => {
       if (state !== "active") enabled.current = false;
       setForeground(state === "active");
     });
-    return () => { alive.current = false; enabled.current = false; stop(); subscription.remove(); };
+    return () => { alive.current = false; enabled.current = false; retry.current.cancel(); subscription.remove(); };
   }, []);
   useFocusEffect(useCallback(() => {
     setFocused(true);
-    return () => { enabled.current = false; setFocused(false); stop(); };
+    return () => { enabled.current = false; setFocused(false); };
   }, []));
+
+  useEffect(() => {
+    if (!focused || !foreground) return;
+    const timer = setInterval(() => {
+      if (retry.current.takeDue(enabled.current && !discardRequested.current, running.current)) {
+        setTick(v => v + 1);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [focused, foreground]);
 
   const finishLocal = async (next: SubmissionStatus) => {
     if (!correction && !next.correctionEmployeeId) {
@@ -76,6 +86,7 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
     if (!enabled.current || discardRequested.current || !id) return;
     if (running.current) { needsPass.current = true; return; }
     needsPass.current = false;
+    retry.current.cancel();
     running.current = true;
     setBusy(true);
     setMessage("");
@@ -133,26 +144,22 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
         setStatus(current);
       }
       if (current.state === "COMPLETED" || current.state === "DISCARDED") await finishLocal(current);
-      retries.current = 0;
+      retry.current.reset();
     };
     work().catch(e => {
       if (!alive.current) return;
       const retryable = e instanceof ApiRequestError && e.retryable;
       setMessage(retryable ? "Connection or service interrupted. Retrying automatically while this screen is open." :
         e instanceof Error ? e.message : "Unable to resume. Please retry.");
-      if (retryable && enabled.current && !discardRequested.current) {
-        const delay = e.status === 429 ? 60000 : Math.min(60000, 3000 * 2 ** Math.min(retries.current++, 5));
-        stop();
-        timer.current = setTimeout(() => { timer.current = null; setTick(v => v + 1); }, delay);
-      }
+      if (retryable && !discardRequested.current) retry.current.failed(e.status);
     }).finally(() => {
       running.current = false;
       if (alive.current) {
         setBusy(false);
-        if (needsPass.current && enabled.current) setTick(v => v + 1);
+        if (needsPass.current && enabled.current && !retry.current.pending) setTick(v => v + 1);
       }
     });
-    // Only explicit retries, changed files or foreground/focus transitions start a pass.
+    // A due foreground retry, explicit retry, changed file or focus change starts a pass.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, ownerId, files, tick, focused, foreground, correction]);
 
@@ -161,7 +168,7 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
     [{text: "Cancel", style: "cancel"}, {text: "Discard", style: "destructive", onPress: async () => {
       if (running.current) return;
       discardRequested.current = true;
-      stop();
+      retry.current.cancel();
       setBusy(true);
       try {
         const next = await api.discardSubmission(ownerId, id);
@@ -188,14 +195,14 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
             disabled={busy}
             variant="outline"
             onPress={() => openPicker(slot === "selfie" ? "profile" : "document", uri => {
-              stop(); setFiles(prev => ({...prev, [slot]: uri}));
+              retry.current.cancel(); setFiles(prev => ({...prev, [slot]: uri}));
             })}
           />}
         </View>)}
       </Card>}
       {otherId && <Button title="Resume existing server submission" disabled={busy} onPress={() => router.replace({pathname: "/(onboarding)/new-guard/resume", params: {id: otherId}})} />}
       {!!message && <Text accessibilityLiveRegion="polite" style={{color: colors.text, marginVertical: spacing.md}}>{message}</Text>}
-      {status?.state !== "DISCARDING" && <Button title="Retry now" disabled={busy} onPress={() => { stop(); setTick(v => v + 1); }} />}
+      {status?.state !== "DISCARDING" && <Button title="Retry now" disabled={busy} onPress={() => { retry.current.cancel(); setTick(v => v + 1); }} />}
       {status?.state !== "COMPLETED" && status?.state !== "DISCARDED" && <Button title="Discard unfinished submission" variant="outline" disabled={busy} onPress={discard} />}
       <Button title="Return to dashboard" variant="outline" onPress={() => router.replace("/(onboarding)/home")} />
       {PickerComponent}
