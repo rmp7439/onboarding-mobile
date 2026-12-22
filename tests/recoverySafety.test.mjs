@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { abortable } from "../src/api/abortable.ts";
+import { ConnectivityWake } from "../src/api/connectivityWake.ts";
 import { RetrySchedule } from "../src/api/retrySchedule.ts";
 import { resolveApiUrl, isProductionApi } from "../src/api/apiEnvironment.ts";
 
@@ -55,4 +56,25 @@ test("native request that ignores abort cannot stall recovery; a late response i
   await assert.rejects(bounded, /timed out/);
   finish("late response");
   assert.equal(await abortable(Promise.resolve("next response"), new AbortController().signal), "next response");
+});
+
+test("native reconnection and transport switches wake recovery exactly once", () => {
+  const state = new ConnectivityWake();
+  assert.equal(state.observe({ isConnected: false, type: "NONE" }), false);
+  assert.equal(state.observe({}), false);
+  assert.equal(state.observe({ isConnected: true, type: "WIFI", isInternetReachable: false }), true);
+  assert.equal(state.observe({ isConnected: true, type: "WIFI" }), false);
+  assert.equal(state.observe({ isConnected: true, type: "CELLULAR" }), true);
+  const initial = new ConnectivityWake();
+  initial.transportFailed();
+  assert.equal(initial.observe({ isConnected: true, type: "WIFI" }), true);
+  assert.equal(initial.observe({ isConnected: true, type: "WIFI" }), false);
+});
+test("network wake cannot bypass a scheduled server rate limit", () => {
+  const retry = new RetrySchedule();
+  retry.failed(429, 0);
+  assert.equal(retry.canWakeOnConnection, false);
+  assert.equal(retry.takeDue(true, false, 59999), false);
+  assert.equal(retry.takeDue(true, false, 60000), true);
+  assert.equal(retry.canWakeOnConnection, true);
 });
