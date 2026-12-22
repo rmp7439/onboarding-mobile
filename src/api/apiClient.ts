@@ -1,9 +1,8 @@
 import { Session } from "../utils/Session";
 import { File } from "expo-file-system";
 
-const API_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  "https://onboarding-backend-9uf0.onrender.com/api";
+import { resolveApiUrl } from "./apiEnvironment";
+import { abortable } from "./abortable";
 
 export class ApiRequestError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -13,9 +12,13 @@ export type SubmissionStatus = { id: string; state: "ACTIVE" | "COMPLETED" | "DI
 export type CorrectionInfo = {revision: string; employeeUpdatedAt: string; existingSlots: string[]; blockedSlots: string[]; uncertainTypes: string[]; legacyAadhaarComplete: boolean; current: SubmissionStatus | null};
 async function safeRequest(endpoint: string, options: RequestInit = {}, owner?: string) {
   const controller = owner ? new AbortController() : undefined;
-  const timeout = controller ? setTimeout(() => controller.abort(), endpoint.endsWith("/current") ? 5000 : 90000) : undefined;
+  const timeout = controller ? setTimeout(() => controller.abort(), endpoint.includes("/files/") ? 90000 : endpoint.endsWith("/current") ? 5000 : 15000) : undefined;
   try {
+    let apiUrl: string;
+    try { apiUrl = resolveApiUrl(__DEV__, process.env.EXPO_PUBLIC_APP_MODE, process.env.EXPO_PUBLIC_API_URL); }
+    catch (error) { throw new ApiRequestError(error instanceof Error ? error.message : "API configuration invalid.", 400); }
     const session = await Session.getEmployeeSession();
+    if (controller?.signal.aborted) throw new ApiRequestError("Request timed out. Please retry.", 0);
     if (owner && session?.employeeId !== owner) throw new ApiRequestError("Session changed. Sign in again.", 401);
     const headers = new Headers(options.headers || {});
 
@@ -29,18 +32,25 @@ async function safeRequest(endpoint: string, options: RequestInit = {}, owner?: 
       headers.set("Content-Type", "application/json");
     }
 
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      ...(controller ? {signal: controller.signal} : {}),
-      headers,
-    });
+    let response: Response;
+    try {
+      response = await abortable(fetch(`${apiUrl}${endpoint}`, {
+        ...options,
+        ...(controller ? {signal: controller.signal} : {}),
+        headers,
+      }), controller?.signal);
+    } catch {
+      // React Native can reject with non-Error values or platform-specific messages.
+      // Only failures from fetch itself are classified as transport failures.
+      throw new ApiRequestError(controller?.signal.aborted ? "Request timed out. Please retry." : "Network unavailable. Please check your connection.", 0);
+    }
 
     let result;
     const contentType = response.headers.get("content-type");
 
     if (contentType && contentType.includes("application/json")) {
       try {
-        result = await response.json();
+        result = await abortable(response.json(), controller?.signal);
       } catch {
         throw new ApiRequestError("Invalid response from server. Please try again.", 503);
       }
@@ -62,12 +72,6 @@ async function safeRequest(endpoint: string, options: RequestInit = {}, owner?: 
     return result.data;
   } catch (error: unknown) {
     if (controller?.signal.aborted) throw new ApiRequestError("Request timed out. Please retry.", 0);
-    if (
-      error instanceof Error &&
-      (error.message === "Network request failed" || error.name === "TypeError")
-    ) {
-      throw new ApiRequestError("Network unavailable. Please check your connection.", 0);
-    }
     throw error;
   } finally { if (timeout) clearTimeout(timeout); }
 }
