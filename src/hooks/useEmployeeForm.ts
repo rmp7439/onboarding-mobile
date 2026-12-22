@@ -2,12 +2,12 @@ import { useState, useCallback } from "react";
 import { useOnboarding } from "../context/OnboardingContext";
 import { EmployeeFormData } from "../types/EmployeeForm";
 
-export function useEmployeeForm() {
+export function useEmployeeForm(initialForm?: EmployeeFormData) {
   const { data } = useOnboarding();
   const reqFields = data.unitConfig.requiredFields;
   const isReq = useCallback((field: string) => reqFields.includes(field), [reqFields]);
 
-  const [formData, setFormData] = useState<EmployeeFormData>(() => ({
+  const [formData, setFormData] = useState<EmployeeFormData>(() => initialForm ?? ({
     dateOfJoining: data.employment.joiningDate,
     unitSite: data.employment.unit,
     firstName: data.personal.firstName,

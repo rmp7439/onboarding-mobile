@@ -3,7 +3,7 @@ export default ({ config }) => {
     ...config,
     name: "Onboarding",
     slug: "onboarding-app",
-    version: "1.0.4",
+    version: "1.0.5",
     runtimeVersion: {
       policy: "appVersion"
     },
@@ -33,6 +33,7 @@ export default ({ config }) => {
     },
     plugins: [
       "expo-router",
+      ["expo-secure-store", { configureAndroidBackup: true }],
       [
         "expo-splash-screen",
         {

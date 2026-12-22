@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   View,
   Text,
@@ -18,6 +18,7 @@ import {
 } from "../../../src/utils/dataMappers";
 import { colors, spacing, typography } from "../../../src/theme";
 import { RecentEmployeeStore } from "../../../src/utils/RecentEmployeeStore";
+import { registrationDraft, isDraftStorageAvailable } from "../../../src/drafts/registrationDraft";
 import {
   lightImpact,
   success,
@@ -33,7 +34,8 @@ const DetailRow = ({ label, value }: { label: string; value: string }) => (
 
 export default function ReviewScreen() {
   const router = useRouter();
-  const { data, updateData, resetData } = useOnboarding();
+  const { data, updateData, resetData, ownerId } = useOnboarding();
+  const submittingRef = useRef(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -49,13 +51,21 @@ export default function ReviewScreen() {
     data.emergencyContact.mobile === data.nominee.mobile;
 
   const handleSubmit = async () => {
-    if (isSubmitting) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
 
     lightImpact();
     setIsSubmitting(true);
     setErrorText(null);
 
     try {
+      const secureDraft = !data.isEditMode && Platform.OS !== "web";
+      if (secureDraft) {
+        if (!(await isDraftStorageAvailable())) throw new Error("Secure draft storage unavailable. Please retry.");
+        // A request can commit even if the response is lost. Until Scenario 1,
+        // do not treat a previously submitted draft as a fresh registration.
+        await registrationDraft.markStarted(ownerId);
+      }
       let empId = registeredEmployeeId;
       const mappedData = mapEmployeeData(data);
 
@@ -102,6 +112,14 @@ export default function ReviewScreen() {
 
       updateData({ uploadedDocuments: finalDocNames });
 
+      if (secureDraft) {
+        try {
+          await registrationDraft.clear(ownerId);
+        } catch {
+          // Never retry the already-completed server submission just to clear a local draft.
+          Alert.alert("Application submitted", "The saved draft could not be fully cleared. Check My Applications before starting a new registration.");
+        }
+      }
       success();
 
       if (data.isEditMode) {
@@ -121,6 +139,7 @@ export default function ReviewScreen() {
       errorHaptic();
       setErrorText(error.message || "An unexpected error occurred.");
       setIsSubmitting(false);
+      submittingRef.current = false;
     }
   };
 
