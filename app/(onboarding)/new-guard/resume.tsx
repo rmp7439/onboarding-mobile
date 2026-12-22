@@ -14,11 +14,11 @@ const label = (slot: string) => slot === "selfie" ? "Employee photograph" :
   slot.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 
 export default function ResumeRegistration() {
-  const { id: param } = useLocalSearchParams<{id: string}>();
+  const { id: param, mode } = useLocalSearchParams<{id: string; mode?: string}>();
   const id = typeof param === "string" ? param : "";
-  return <ResumeSubmission key={id} id={id} />;
+  return <ResumeSubmission key={id} id={id} correction={mode === "correction"} />;
 }
-function ResumeSubmission({id}: {id: string}) {
+function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
   const router = useRouter();
   const { ownerId, data, resetData } = useOnboarding();
   const { openPicker, PickerComponent } = useImagePickerAction();
@@ -58,14 +58,17 @@ function ResumeSubmission({id}: {id: string}) {
   }, []));
 
   const finishLocal = async (next: SubmissionStatus) => {
-    const { draft } = await registrationDraft.open(ownerId);
-    if (draft?.submission?.id === id) await registrationDraft.clear(ownerId);
+    if (!correction && !next.correctionEmployeeId) {
+      const { draft } = await registrationDraft.open(ownerId);
+      if (draft?.submission?.id === id) await registrationDraft.clear(ownerId);
+    }
     if (next.state === "COMPLETED") {
-      try { await RecentEmployeeStore.saveId(id); } catch { /* not required for completion */ }
+      try { await RecentEmployeeStore.saveId(next.correctionEmployeeId || id); } catch { /* not required for completion */ }
     }
     if (!alive.current || !enabled.current) return;
     resetData();
-    router.replace(next.state === "COMPLETED" ? "/(onboarding)/new-guard/success" : "/(onboarding)/home");
+    if ((correction || next.correctionEmployeeId) && next.state === "COMPLETED") Alert.alert("Success", "Application resubmitted successfully.");
+    router.replace(next.state === "COMPLETED" && !correction && !next.correctionEmployeeId ? "/(onboarding)/new-guard/success" : "/(onboarding)/home");
   };
 
   useEffect(() => {
@@ -82,6 +85,7 @@ function ResumeSubmission({id}: {id: string}) {
         current = await api.getSubmission(ownerId, id);
       } catch (e) {
         if (!(e instanceof ApiRequestError) || e.status !== 404) throw e;
+        if (correction) throw new Error("Correction not found. Reopen the application.");
         const { draft } = await registrationDraft.open(ownerId);
         if (!draft?.submission || draft.submission.id !== id) throw new Error("Saved submission was not found.");
         if (!enabled.current) return;
@@ -150,10 +154,10 @@ function ResumeSubmission({id}: {id: string}) {
     });
     // Only explicit retries, changed files or foreground/focus transitions start a pass.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, ownerId, files, tick, focused, foreground]);
+  }, [id, ownerId, files, tick, focused, foreground, correction]);
 
-  const discard = () => Alert.alert("Discard unfinished submission?",
-    "The saved employee details and uploaded files will be permanently removed. Completed applications cannot be discarded.",
+  const discard = () => Alert.alert(correction ? "Discard unfinished correction?" : "Discard unfinished submission?",
+    correction ? "Only staged changes will be removed. The existing employee and documents will remain unchanged." : "The saved employee details and uploaded files will be permanently removed. Completed applications cannot be discarded.",
     [{text: "Cancel", style: "cancel"}, {text: "Discard", style: "destructive", onPress: async () => {
       if (running.current) return;
       discardRequested.current = true;
@@ -173,7 +177,7 @@ function ResumeSubmission({id}: {id: string}) {
 
   return (
     <Screen>
-      <SectionTitle title="Finish registration" subtitle="Your application will be sent for admin review only once all selected files are uploaded." />
+      <SectionTitle title={correction ? "Finish correction" : "Finish registration"} subtitle={correction ? "Existing documents remain unchanged until all selected corrections are uploaded and submitted." : "Your application will be sent for admin review only once all selected files are uploaded."} />
       {busy && <ActivityIndicator color={colors.primary} />}
       {status && <Card>
         <Text style={{color: colors.text, marginBottom: spacing.sm}}>{status.received.length} of {status.slots.length} files uploaded</Text>

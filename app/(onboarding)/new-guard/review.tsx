@@ -1,3 +1,4 @@
+import { selectedCorrectionSlots } from "../../../src/utils/correctionSlots";
 import { randomUUID } from "expo-crypto";
 import { useState, useRef } from "react";
 import {
@@ -7,7 +8,6 @@ import {
   ScrollView,
   Platform,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen, Card, SectionTitle, Button } from "../../../src/components";
@@ -15,13 +15,11 @@ import { useOnboarding } from "../../../src/context/OnboardingContext";
 import { api } from "../../../src/api/apiClient";
 import {
   mapEmployeeData,
-  mapDocumentType,
 } from "../../../src/utils/dataMappers";
 import { colors, spacing, typography } from "../../../src/theme";
 import { registrationDraft, isDraftStorageAvailable } from "../../../src/drafts/registrationDraft";
 import {
   lightImpact,
-  success,
   error as errorHaptic,
 } from "../../../src/utils/haptics";
 
@@ -34,13 +32,12 @@ const DetailRow = ({ label, value }: { label: string; value: string }) => (
 
 export default function ReviewScreen() {
   const router = useRouter();
-  const { data, updateData, resetData, ownerId } = useOnboarding();
+  const { data, updateData, ownerId } = useOnboarding();
   const submittingRef = useRef(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
-  const [isSelfieUploaded, setIsSelfieUploaded] = useState(false);
-  const [completedDocUploads, setCompletedDocUploads] = useState<string[]>([]);
+  const correctionId = useRef<string | null>(null);
 
   const isEmergencySame =
     data.emergencyContact.name === data.nominee.name &&
@@ -66,57 +63,14 @@ export default function ReviewScreen() {
         router.replace({pathname: "/(onboarding)/new-guard/resume", params: {id: submission.id}});
         return;
       }
-      // Returned applications keep the existing correction flow (Scenario 3).
       const empId = data.editEmployeeId;
-      if (!empId) throw new Error("Application is missing its employee ID.");
-      await api.updateEmployee(empId, mapEmployeeData(data));
-
-      if (
-        data.selfieUri &&
-        data.selfieUri !== "EXISTING" &&
-        !isSelfieUploaded
-      ) {
-        await api.uploadSelfie(empId!, data.selfieUri);
-        setIsSelfieUploaded(true);
-      }
-
-      const allSlots = data.documentsState.flatMap((g) =>
-        g.slots.map((s) => ({ ...s, groupId: g.id })),
-      );
-      const docsToUpload = allSlots.filter(
-        (slot) => slot.uri !== null && slot.uri !== "EXISTING",
-      );
-
-      for (let i = 0; i < docsToUpload.length; i++) {
-        const slot = docsToUpload[i];
-        if (completedDocUploads.includes(slot.id)) continue;
-
-        const docType = mapDocumentType(slot.groupId);
-        await api.uploadDocument(empId!, docType, slot.uri!, slot.id);
-        setCompletedDocUploads((prev) => [...prev, slot.id]);
-      }
-
-      const finalDocNames = data.documentsState
-        .filter((g) => g.slots.some((s) => s.uri !== null))
-        .map((g) => g.title);
-
-      updateData({ uploadedDocuments: finalDocNames });
-
-      success();
-
-      if (data.isEditMode) {
-        Alert.alert("Success", "Application resubmitted successfully.", [
-          {
-            text: "OK",
-            onPress: () => {
-              resetData();
-              router.replace("/(onboarding)/home");
-            },
-          },
-        ]);
-      } else {
-        router.push("/(onboarding)/new-guard/success");
-      }
+      if (!empId || !data.correctionRevision) throw new Error("Reopen the application before correcting it.");
+      correctionId.current ??= randomUUID();
+      const slots = selectedCorrectionSlots(data.documentsState, data.selfieUri);
+      const submission = await api.startCorrection(ownerId, empId, correctionId.current, data.correctionRevision, mapEmployeeData(data), slots);
+      updateData({registrationSubmissionId: submission.id});
+      router.replace({pathname: "/(onboarding)/new-guard/resume", params: {id: submission.id, mode: "correction"}});
+      return;
     } catch (error: any) {
       errorHaptic();
       setErrorText(error.message || "An unexpected error occurred.");

@@ -70,6 +70,10 @@ export interface OnboardingData {
   isEditMode: boolean;
   editEmployeeId: string | null;
   existingDocuments: string[];
+  correctionRevision?: string;
+  blockedCorrectionSlots?: string[];
+  uncertainCorrectionTypes?: string[];
+  legacyAadhaarComplete?: boolean;
   unitConfig: { requiredFields: string[] };
 
   employment: { joiningDate: string; unit: string };

@@ -9,7 +9,8 @@ export class ApiRequestError extends Error {
   constructor(message: string, public status: number) { super(message); }
   get retryable() { return this.status === 0 || this.status === 429 || this.status >= 500; }
 }
-export type SubmissionStatus = { id: string; state: "ACTIVE" | "COMPLETED" | "DISCARDING" | "DISCARDED"; slots: string[]; received: string[] };
+export type SubmissionStatus = { id: string; state: "ACTIVE" | "COMPLETED" | "DISCARDING" | "DISCARDED"; slots: string[]; received: string[]; correctionEmployeeId?: string };
+export type CorrectionInfo = {revision: string; employeeUpdatedAt: string; existingSlots: string[]; blockedSlots: string[]; uncertainTypes: string[]; legacyAadhaarComplete: boolean; current: SubmissionStatus | null};
 async function safeRequest(endpoint: string, options: RequestInit = {}, owner?: string) {
   const controller = owner ? new AbortController() : undefined;
   const timeout = controller ? setTimeout(() => controller.abort(), endpoint.endsWith("/current") ? 5000 : 90000) : undefined;
@@ -72,6 +73,11 @@ async function safeRequest(endpoint: string, options: RequestInit = {}, owner?: 
 }
 
 export const api = {
+  correctionInfo: (owner: string, employeeId: string): Promise<CorrectionInfo> =>
+    safeRequest(`/employee/${encodeURIComponent(employeeId)}/correction-submission`, {}, owner),
+  startCorrection: (owner: string, employeeId: string, id: string, revision: string, form: unknown, slots: string[]): Promise<SubmissionStatus> =>
+    safeRequest(`/employee/${encodeURIComponent(employeeId)}/correction-submission`, {method: "POST", body: JSON.stringify({id, revision, form, slots})}, owner),
+
   currentSubmission: (owner: string): Promise<SubmissionStatus | null> => safeRequest("/registration-submissions/current", {}, owner),
   getSubmission: (owner: string, id: string): Promise<SubmissionStatus> => safeRequest(`/registration-submissions/${id}`, {}, owner),
   startSubmission: (owner: string, id: string, form: unknown, slots: string[]): Promise<SubmissionStatus> =>
