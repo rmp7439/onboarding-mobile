@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, AppState, Text, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import * as Network from "expo-network";
+import { ConnectivityWake } from "../../../src/api/connectivityWake";
 import { Button, Card, Screen, SectionTitle } from "../../../src/components";
 import { RetrySchedule } from "../../../src/api/retrySchedule";
 import { api, ApiRequestError, SubmissionStatus } from "../../../src/api/apiClient";
@@ -42,6 +44,8 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
   const alive = useRef(true);
   const enabled = useRef(false);
   const retry = useRef(new RetrySchedule());
+  const connectivity = useRef(new ConnectivityWake());
+  const reconnectPending = useRef(false);
   const discardRequested = useRef(false);
 
   useEffect(() => {
@@ -49,6 +53,7 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
     const subscription = AppState.addEventListener("change", state => {
       if (state !== "active") enabled.current = false;
       setForeground(state === "active");
+      if (state === "active" && reconnectPending.current && retry.current.canWakeOnConnection) setTick(v => v + 1);
     });
     return () => { alive.current = false; enabled.current = false; retry.current.cancel(); subscription.remove(); };
   }, []);
@@ -61,11 +66,51 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
     if (!focused || !foreground) return;
     const timer = setInterval(() => {
       if (retry.current.takeDue(enabled.current && !discardRequested.current, running.current)) {
+        if (__DEV__) console.info("[Recovery] scheduled retry");
         setTick(v => v + 1);
       }
     }, 1000);
     return () => clearInterval(timer);
   }, [focused, foreground]);
+
+  useEffect(() => {
+    let mounted = true;
+    let version = 0;
+    let polling = false;
+    let lastSummary = "";
+    const observe = (state: Network.NetworkState) => {
+      if (!mounted) return;
+      const summary = `${state.type ?? "unknown"} / ${state.isConnected ?? "unknown"}`;
+      if (__DEV__ && summary !== lastSummary) console.info("[Recovery] native connectivity", summary);
+      lastSummary = summary;
+      if (!connectivity.current.observe(state)) return;
+      if (__DEV__) console.info("[Recovery] network restored or changed");
+      if (discardRequested.current || !retry.current.canWakeOnConnection) return;
+      reconnectPending.current = true;
+      if (enabled.current && !running.current) setTick(v => v + 1);
+    };
+    const sample = async () => {
+      if (!mounted || polling) return;
+      polling = true;
+      const before = version;
+      try {
+        const state = await Network.getNetworkStateAsync();
+        if (mounted && version === before) observe(state);
+      } catch { /* The bounded retry schedule is still available. */ }
+      finally { polling = false; }
+    };
+    // Listener handles immediate connectivity changes; polling covers a native
+    // event lost during system UI transitions or JS suspension.
+    const subscription = Network.addNetworkStateListener(state => {
+      version++;
+      observe(state);
+    });
+    void sample();
+    const timer = setInterval(() => {
+      if (enabled.current) void sample();
+    }, 2000);
+    return () => { mounted = false; subscription.remove(); clearInterval(timer); };
+  }, []);
 
   const finishLocal = async (next: SubmissionStatus) => {
     if (!correction && !next.correctionEmployeeId) {
@@ -86,10 +131,12 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
     if (!enabled.current || discardRequested.current || !id) return;
     if (running.current) { needsPass.current = true; return; }
     needsPass.current = false;
+    reconnectPending.current = false;
     retry.current.cancel();
     running.current = true;
     setBusy(true);
     setMessage("");
+    if (__DEV__) console.info("[Recovery] upload pass started");
     const work = async () => {
       let current: SubmissionStatus;
       try {
@@ -151,12 +198,18 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
       const retryable = e instanceof ApiRequestError && e.retryable;
       setMessage(retryable ? "Connection or service interrupted. Retrying automatically while this screen is open." :
         e instanceof Error ? e.message : "Unable to resume. Please retry.");
-      if (retryable && !discardRequested.current) retry.current.failed(e.status);
+      if (__DEV__) console.info("[Recovery] pass failed", retryable ? "retryable" : "not retryable", e instanceof ApiRequestError ? e.status : "unexpected");
+      if (retryable && !discardRequested.current) {
+        if (e.status === 0) connectivity.current.transportFailed();
+        retry.current.failed(e.status);
+      }
     }).finally(() => {
       running.current = false;
       if (alive.current) {
         setBusy(false);
-        if (needsPass.current && enabled.current && !retry.current.pending) setTick(v => v + 1);
+        if (enabled.current && !discardRequested.current &&
+          ((reconnectPending.current && retry.current.canWakeOnConnection) ||
+           (needsPass.current && !retry.current.pending))) setTick(v => v + 1);
       }
     });
     // A due foreground retry, explicit retry, changed file or focus change starts a pass.
@@ -168,6 +221,7 @@ function ResumeSubmission({id, correction}: {id: string; correction: boolean}) {
     [{text: "Cancel", style: "cancel"}, {text: "Discard", style: "destructive", onPress: async () => {
       if (running.current) return;
       discardRequested.current = true;
+      reconnectPending.current = false;
       retry.current.cancel();
       setBusy(true);
       try {
