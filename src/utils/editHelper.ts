@@ -5,15 +5,32 @@ import {
   mapMaritalStatusFromBackend,
 } from "./dataMappers";
 import { OnboardingData } from "../context/OnboardingContext";
+import { api } from "../api/apiClient";
 import { Href, useRouter } from "expo-router";
 
-export const startEditingApplication = (
+export const startEditingApplication = async (
   profile: any,
   updateData: (newData: Partial<OnboardingData>) => void,
   router: ReturnType<typeof useRouter>,
+  ownerId: string,
 ) => {
+  const correction = await api.correctionInfo(ownerId, profile.id);
+  if (correction.current) {
+    updateData({isEditMode: true, editEmployeeId: profile.id, registrationSubmissionId: correction.current.id, documentsState: [], selfieUri: null});
+    router.push({pathname: "/(onboarding)/new-guard/resume", params: {id: correction.current.id, mode: "correction"}});
+    return;
+  }
+  if (profile.updatedAt && new Date(profile.updatedAt).toISOString() !== correction.employeeUpdatedAt) {
+    throw new Error("Application changed. Refresh and reopen it.");
+  }
   updateData({
     isEditMode: true,
+    registrationSubmissionId: undefined,
+    documentsState: [],
+    correctionRevision: correction.revision,
+    blockedCorrectionSlots: correction.blockedSlots,
+    uncertainCorrectionTypes: correction.uncertainTypes,
+    legacyAadhaarComplete: correction.legacyAadhaarComplete,
     editEmployeeId: profile.id,
     employment: {
       joiningDate: formatDateForForm(profile.joiningDate),
@@ -73,7 +90,7 @@ export const startEditingApplication = (
       mobile: profile.emergencyPhone || "",
     },
     selfieUri: profile.selfieUrl || profile.selfieFilename ? "EXISTING" : null,
-    existingDocuments: profile.documents?.map((d: any) => d.type) || [],
+    existingDocuments: correction.existingSlots,
   });
 
   router.push("/(onboarding)/new-guard/employee-details" as Href);

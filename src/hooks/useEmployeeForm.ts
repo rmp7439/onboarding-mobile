@@ -2,12 +2,12 @@ import { useState, useCallback } from "react";
 import { useOnboarding } from "../context/OnboardingContext";
 import { EmployeeFormData } from "../types/EmployeeForm";
 
-export function useEmployeeForm() {
+export function useEmployeeForm(initialForm?: EmployeeFormData) {
   const { data } = useOnboarding();
   const reqFields = data.unitConfig.requiredFields;
   const isReq = useCallback((field: string) => reqFields.includes(field), [reqFields]);
 
-  const [formData, setFormData] = useState<EmployeeFormData>(() => ({
+  const [formData, setFormData] = useState<EmployeeFormData>(() => initialForm ?? ({
     dateOfJoining: data.employment.joiningDate,
     unitSite: data.employment.unit,
     firstName: data.personal.firstName,
@@ -91,7 +91,7 @@ export function useEmployeeForm() {
         check("firstName", formData.firstName.length > 0, "Required");
         check("surname", formData.surname.length > 0, "Required");
         check("mobileNumber", formData.mobileNumber.length === 10, "Must be 10 digits");
-        if (isReq("gender") || formData.gender.length > 0) check("gender", formData.gender.length > 0, "Required");
+        check("gender", formData.gender.length > 0, "Required");
         check("dateOfBirth", formData.dateOfBirth.length === 10, "Required");
       } 
       else if (step === 2) {

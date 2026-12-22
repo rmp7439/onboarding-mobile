@@ -17,7 +17,7 @@ import { startEditingApplication } from "../../src/utils/editHelper";
 
 export default function EditApplicationsScreen() {
   const router = useRouter();
-  const { updateData } = useOnboarding();
+  const { updateData, ownerId } = useOnboarding();
   const [applications, setApplications] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -68,9 +68,9 @@ export default function EditApplicationsScreen() {
     setLoadingId(id);
     try {
       const profile = await api.getEmployeeProfile(id);
-      startEditingApplication(profile, updateData, router);
-    } catch {
-      Alert.alert("Error", "Could not load employee details.");
+      await startEditingApplication(profile, updateData, router, ownerId);
+    } catch (error) {
+      Alert.alert("Error", error instanceof Error ? error.message : "Could not load employee details.");
     } finally {
       setLoadingId(null);
     }

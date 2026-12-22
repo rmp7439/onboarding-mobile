@@ -1,4 +1,4 @@
-import { OnboardingData } from '../context/OnboardingContext';
+import type { OnboardingData } from '../context/OnboardingContext';
 
 export const mapBloodGroup = (bg: string): string => {
   const map: Record<string, string> = {
@@ -77,7 +77,7 @@ export const formatDateForForm = (isoString: string): string => {
   return `${day}/${month}/${year}`;
 };
 
-export const mapEmployeeData = (data: OnboardingData) => {
+export const mapEmployeeData = (data: Pick<OnboardingData, "employment" | "personal" | "identity" | "address" | "bank" | "nominee" | "emergencyContact">) => {
   return {
     unit: data.employment.unit, 
     firstName: data.personal.firstName.toUpperCase(),
@@ -139,3 +139,60 @@ export const mapDocumentType = (id: string): string => {
   };
   return map[id] || 'AADHAAR';
 };
+
+export function formToOnboarding(formData: import("../types/EmployeeForm").EmployeeFormData) {
+  return {
+      employment: {
+        joiningDate: formData.dateOfJoining,
+        unit: formData.unitSite,
+      },
+      personal: {
+        firstName: formData.firstName,
+        surname: formData.surname,
+        fatherName: formData.fatherName,
+        husbandName: formData.husbandName,
+        motherName: formData.motherName,
+        gender: formData.gender,
+        dob: formData.dateOfBirth,
+        mobile: formData.mobileNumber,
+        bloodGroup: formData.bloodGroup,
+        maritalStatus: formData.maritalStatus,
+        highestEducation: formData.highestEducation,
+      },
+      identity: {
+        aadhaar: formData.aadhaarNumber,
+        pan: formData.panNumber,
+        uan: formData.uanNumber,
+        esic: formData.esicNumber,
+        drivingLicence: formData.drivingLicence,
+      },
+      address: {
+        permanent: formData.permanentAddress,
+        current: formData.currentAddress,
+        city: formData.city,
+        state: formData.state,
+        pinCode: formData.pinCode,
+        permanentPoliceStation: formData.permanentPoliceStation,
+        currentCity: formData.currentCity,
+        currentState: formData.currentState,
+        currentPinCode: formData.currentPinCode,
+      },
+      bank: {
+        bankName: formData.bankName,
+        accountHolderName: formData.accountHolderName,
+        accountNumber: formData.accountNumber,
+        ifsc: formData.ifscCode,
+        micr: formData.micrCode,
+      },
+      nominee: {
+        name: formData.nomineeName,
+        relation: formData.nomineeRelation,
+        mobile: formData.nomineeMobile,
+      },
+      emergencyContact: {
+        name: formData.em1Name,
+        relation: formData.em1Relation,
+        mobile: formData.em1Mobile,
+      },
+  };
+}

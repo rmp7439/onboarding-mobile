@@ -1,23 +1,24 @@
 export default ({ config }) => {
+  const local = process.env.EXPO_PUBLIC_APP_MODE === "local";
   return {
     ...config,
-    name: "Onboarding",
+    name: local ? "Onboarding Test" : "Onboarding",
     slug: "onboarding-app",
-    version: "1.0.4",
+    version: "1.0.7",
     runtimeVersion: {
       policy: "appVersion"
     },
     orientation: "portrait",
     icon: "./assets/images/icon.png",
-    scheme: "onboardingapp",
+    scheme: local ? "onboardingapp-test" : "onboardingapp",
     userInterfaceStyle: "automatic",
     newArchEnabled: true,
     ios: {
       supportsTablet: true
     },
     android: {
-      package: "com.anonymous.onboardingapp",
-      googleServicesFile: process.env.GOOGLE_SERVICES_JSON || "./google-services.json",
+      package: local ? "com.anonymous.onboardingapp.test" : "com.anonymous.onboardingapp",
+      ...(!local ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON || "./google-services.json" } : {}),
       adaptiveIcon: {
         backgroundColor: "#E6F4FE",
         foregroundImage: "./assets/images/android-icon-foreground.png",
@@ -33,6 +34,8 @@ export default ({ config }) => {
     },
     plugins: [
       "expo-router",
+      ...(local ? ["./plugins/withLocalAndroidNetwork.cjs"] : []),
+      ["expo-secure-store", { configureAndroidBackup: true }],
       [
         "expo-splash-screen",
         {
@@ -64,7 +67,7 @@ export default ({ config }) => {
         projectId: "42d3a85d-bb43-4d45-9f12-7416e5dcf6d5"
       }
     },
-    updates: {
+    updates: local ? { enabled: false } : {
       url: "https://u.expo.dev/42d3a85d-bb43-4d45-9f12-7416e5dcf6d5"
     }
   };

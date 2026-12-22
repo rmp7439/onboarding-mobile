@@ -9,7 +9,8 @@ import {
   Input,
 } from "../../src/components";
 import { colors, spacing, typography } from "../../src/theme";
-import { api } from "../../src/api/apiClient";
+import { isProductionApi } from "../../src/api/apiEnvironment";
+import { api, ApiRequestError } from "../../src/api/apiClient";
 import { Session } from "../../src/utils/Session";
 import {
   lightImpact,
@@ -48,7 +49,7 @@ export default function PasswordScreen() {
 
       try {
         console.log("[Push] Starting registration pipeline");
-        const pushToken = await registerForPushNotificationsAsync();
+        const pushToken = isProductionApi(__DEV__, process.env.EXPO_PUBLIC_APP_MODE) ? await registerForPushNotificationsAsync() : null;
 
         if (pushToken) {
           console.log("[Push] Registering token with backend");
@@ -63,9 +64,9 @@ export default function PasswordScreen() {
 
       success();
       router.replace("/(onboarding)/home");
-    } catch {
+    } catch (error) {
       errorHaptic();
-      setErrorMsg("Invalid User ID or password.");
+      setErrorMsg(error instanceof ApiRequestError ? (error.status === 401 ? "Invalid User ID or password." : error.message) : "Unable to sign in. Please try again.");
     } finally {
       setIsLoading(false);
     }

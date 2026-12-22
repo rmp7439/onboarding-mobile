@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen, Card, SectionTitle, Button } from "../../../src/components";
@@ -8,6 +8,7 @@ import {
   DocumentGroupState,
 } from "../../../src/context/OnboardingContext";
 import { colors, spacing, typography } from "../../../src/theme";
+import { hydrateDocumentGroups, requiredDocumentsReady } from "../../../src/utils/correctionSlots";
 import { lightImpact } from "../../../src/utils/haptics";
 
 const INITIAL_DOCUMENTS: DocumentGroupState[] = [
@@ -95,68 +96,10 @@ export default function DocumentsScreen() {
   const { data, updateData } = useOnboarding();
   const { openPicker, PickerComponent } = useImagePickerAction();
 
-  const [documents, setDocuments] = useState<DocumentGroupState[]>(
-    data.documentsState && data.documentsState.length > 0
-      ? data.documentsState
-      : INITIAL_DOCUMENTS,
-  );
-
-  useEffect(() => {
-    if (
-      data.isEditMode &&
-      data.existingDocuments &&
-      data.existingDocuments.length > 0 &&
-      (!data.documentsState || data.documentsState.length === 0)
-    ) {
-      const backendToFrontendMap: Record<string, string> = {
-        AADHAAR: "aadhaar",
-        PAN: "pan",
-        DRIVING_LICENSE: "driving",
-        BANK_PASSBOOK: "bank",
-        EDUCATION: "education",
-        VOTER_ID: "voter",
-        DISCHARGE_BOOK: "discharge",
-        OTHER: "others",
-        FORM: "forms",
-      };
-
-      const typeCounts: Record<string, number> = {};
-      data.existingDocuments.forEach((type) => {
-        const frontendId = backendToFrontendMap[type];
-        if (frontendId) {
-          typeCounts[frontendId] = (typeCounts[frontendId] || 0) + 1;
-        }
-      });
-
-      const t = setTimeout(() => {
-        setDocuments((prev) =>
-          prev.map((group) => {
-            const count = typeCounts[group.id] || 0;
-            if (count > 0) {
-              let markedCount = 0;
-              return {
-                ...group,
-                slots: group.slots.map((slot) => {
-                  if (!slot.uri && markedCount < count) {
-                    markedCount++;
-                    return {
-                      ...slot,
-                      uri: "EXISTING",
-                      filename: "Previously Uploaded",
-                    };
-                  }
-                  return slot;
-                }),
-              };
-            }
-            return group;
-          }),
-        );
-      }, 0);
-      return () => clearTimeout(t);
-    }
-  }, [data.isEditMode, data.existingDocuments, data.documentsState]);
-
+  const [documents, setDocuments] = useState<DocumentGroupState[]>(() => {
+    if (data.documentsState.length) return data.documentsState;
+    return hydrateDocumentGroups(INITIAL_DOCUMENTS, data.isEditMode ? data.existingDocuments : []);
+  });
   const handlePickImage = (
     groupId: string,
     slotId: string,
@@ -187,9 +130,7 @@ export default function DocumentsScreen() {
   const requiredGroups = documents.filter((g) => g.required);
   const optionalGroups = documents.filter((g) => !g.required);
 
-  const isContinueEnabled = requiredGroups.every((g) =>
-    g.slots.every((s) => s.uri !== null),
-  );
+  const isContinueEnabled = requiredDocumentsReady(documents, data.isEditMode && data.legacyAadhaarComplete, data.isEditMode ? data.blockedCorrectionSlots : []);
 
   const renderDocumentGroup = (group: DocumentGroupState) => (
     <Card key={group.id} style={styles.groupCard}>
@@ -200,6 +141,7 @@ export default function DocumentsScreen() {
 
       {group.slots.map((slot, index) => {
         const isLast = index === group.slots.length - 1;
+        const blocked = data.isEditMode && data.blockedCorrectionSlots?.includes(slot.id);
         return (
           <View
             key={slot.id}
@@ -212,14 +154,15 @@ export default function DocumentsScreen() {
                 <View />
               )}
               {slot.uri ? (
-                <Text style={styles.statusUploaded}>✓ Uploaded</Text>
+                <Text style={styles.statusUploaded}>{slot.uri === "EXISTING" ? "✓ Existing" : data.isEditMode ? "✓ Selected" : "✓ Uploaded"}</Text>
               ) : (
-                <Text style={styles.statusNotUploaded}>○ Not Uploaded</Text>
+                <Text style={styles.statusNotUploaded}>{blocked ? "Legacy slot unverified" : "○ Not Uploaded"}</Text>
               )}
             </View>
 
             <Button
-              title={slot.uri ? "Replace" : "Upload"}
+              title={blocked ? "Admin review required" : slot.uri ? "Replace" : "Upload"}
+              disabled={!!blocked}
               variant={slot.uri ? "outline" : "primary"}
               onPress={() => {
                 lightImpact();
@@ -243,6 +186,9 @@ export default function DocumentsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <SectionTitle title="Required Documents" style={styles.sectionHeader} />
+        {!!data.uncertainCorrectionTypes?.length && data.isEditMode && <Card>
+          <Text style={{color: colors.text}}>Some older documents have no reliable slot identifier. They will be preserved. Ask the admin to review any unverified slot before replacing it.</Text>
+        </Card>}
         {requiredGroups.map(renderDocumentGroup)}
 
         {optionalGroups.length > 0 && (

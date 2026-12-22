@@ -66,9 +66,14 @@ export interface UpdationData {
 }
 
 export interface OnboardingData {
+  registrationSubmissionId?: string;
   isEditMode: boolean;
   editEmployeeId: string | null;
   existingDocuments: string[];
+  correctionRevision?: string;
+  blockedCorrectionSlots?: string[];
+  uncertainCorrectionTypes?: string[];
+  legacyAadhaarComplete?: boolean;
   unitConfig: { requiredFields: string[] };
 
   employment: { joiningDate: string; unit: string };
@@ -123,6 +128,7 @@ export interface OnboardingData {
 
 interface OnboardingContextType {
   data: OnboardingData;
+  ownerId: string;
   updateData: (newData: Partial<OnboardingData>) => void;
   resetData: () => void;
 }
@@ -198,7 +204,7 @@ const OnboardingContext = createContext<OnboardingContextType | undefined>(
   undefined,
 );
 
-export function OnboardingProvider({ children }: { children: ReactNode }) {
+export function OnboardingProvider({ children, ownerId }: { children: ReactNode; ownerId: string }) {
   const [data, setData] = useState<OnboardingData>(INITIAL_DATA);
 
   const updateData = (newData: Partial<OnboardingData>) => {
@@ -210,7 +216,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <OnboardingContext.Provider value={{ data, updateData, resetData }}>
+    <OnboardingContext.Provider value={{ data, ownerId, updateData, resetData }}>
       {children}
     </OnboardingContext.Provider>
   );

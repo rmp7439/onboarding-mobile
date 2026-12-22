@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, StyleSheet, Text, View } from "react-native";
 import { api } from "../../src/api/apiClient";
 import { Button, Card, Screen, SectionTitle } from "../../src/components";
 import { colors, radius, spacing, typography } from "../../src/theme";
@@ -65,7 +65,7 @@ interface EmployeeProfile {
 export default function ProfileScreen() {
   const router = useRouter();
   const { id: paramId } = useLocalSearchParams<{ id?: string }>();
-  const { updateData } = useOnboarding();
+  const { updateData, ownerId } = useOnboarding();
 
   const [profile, setProfile] = useState<EmployeeProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -178,10 +178,11 @@ export default function ProfileScreen() {
     });
   };
 
-  const handleEditResubmit = () => {
+  const handleEditResubmit = async () => {
     if (!profile) return;
     lightImpact();
-    startEditingApplication(profile, updateData, router);
+    try { await startEditingApplication(profile, updateData, router, ownerId); }
+    catch (error) { Alert.alert("Unable to edit", error instanceof Error ? error.message : "Please refresh and retry."); }
   };
 
   if (isLoading && !profile) {
