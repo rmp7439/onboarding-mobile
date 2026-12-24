@@ -1,3 +1,4 @@
+import { formatIstDate } from "../../../src/utils/ist";
 import { View, Text, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen, Card, Button } from "../../../src/components";
@@ -21,11 +22,7 @@ export default function SuccessScreen() {
     router.replace("/(onboarding)/home");
   };
 
-  const currentDate = new Date().toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  const currentDate = formatIstDate(new Date());
 
   return (
     <Screen style={styles.container} safeAreaEdges={["top", "bottom"]}>

@@ -1,3 +1,4 @@
+import { currentIstYear } from "../../../src/utils/ist";
 import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import {
   View,
@@ -196,7 +197,7 @@ function EmployeeDetailsForm({ initialDraft, draftRevision, draftUnavailable }: 
       return false;
     }
   }, [draftRevision, ownerId, formData, currentStep]);
-  const currentYear = useMemo(() => new Date().getFullYear(), []);
+  const currentYear = useMemo(() => currentIstYear(), []);
 
   const scrollRefs = useRef<(ScrollView | null)[]>([]);
 

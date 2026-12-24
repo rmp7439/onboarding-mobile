@@ -1,3 +1,4 @@
+import { calendarDateKey, currentIstYear, formatIstDate } from "../../src/utils/ist";
 import { useState, useCallback, useMemo } from "react";
 import {
   View,
@@ -49,9 +50,10 @@ export default function MyApplicationsScreen() {
     return applications.filter((app) => {
       if (selectedMonth === "ALL" && selectedYear === "ALL") return true;
       if (!app.joiningDate) return false;
-      const d = new Date(app.joiningDate);
-      const m = (d.getMonth() + 1).toString();
-      const y = d.getFullYear().toString();
+      const key = calendarDateKey(app.joiningDate);
+      if (!key) return false;
+      const [y, month] = key.split("-");
+      const m = String(Number(month));
 
       if (selectedMonth !== "ALL" && m !== selectedMonth) return false;
       if (selectedYear !== "ALL" && y !== selectedYear) return false;
@@ -74,11 +76,7 @@ export default function MyApplicationsScreen() {
 
   const renderItem = ({ item }: { item: any }) => {
     const statusStyle = getStatusStyle(item.status);
-    const date = new Date(item.uploadedAt).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
+    const date = formatIstDate(item.uploadedAt);
 
     return (
       <Pressable
@@ -125,7 +123,7 @@ export default function MyApplicationsScreen() {
     { label: "November", value: "11" },
     { label: "December", value: "12" },
   ];
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentIstYear();
   const startYear = 1997;
   const yearCount = currentYear - startYear + 1;
   const years = Array.from({ length: yearCount }, (_, i) => {

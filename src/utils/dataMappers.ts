@@ -1,3 +1,4 @@
+import { calendarDateKey } from "./ist";
 import type { OnboardingData } from '../context/OnboardingContext';
 
 export const mapBloodGroup = (bg: string): string => {
@@ -69,11 +70,9 @@ export const parseDateString = (dateStr: string): string => {
 
 export const formatDateForForm = (isoString: string): string => {
   if (!isoString) return "";
-  const date = new Date(isoString);
-  if (isNaN(date.getTime())) return isoString;
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
+  const key = calendarDateKey(isoString);
+  if (!key) return isoString;
+  const [year, month, day] = key.split("-");
   return `${day}/${month}/${year}`;
 };
 

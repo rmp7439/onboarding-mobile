@@ -1,3 +1,4 @@
+import { currentIstYear } from "../../../src/utils/ist";
 import { useState } from "react";
 import {
   View,
@@ -47,7 +48,7 @@ export default function UpdateAadhaarScreen() {
   );
 
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentIstYear();
 
   const handleContinue = () => {
     Keyboard.dismiss();
