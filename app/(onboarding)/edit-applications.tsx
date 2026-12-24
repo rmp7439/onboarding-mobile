@@ -1,3 +1,4 @@
+import { formatIstDate } from "../../src/utils/ist";
 import { useState, useCallback } from "react";
 import {
   View,
@@ -152,14 +153,7 @@ export default function EditApplicationsScreen() {
         ? { bg: "#FEE2E2", text: colors.error, label: "REJECTED" }
         : { bg: "#FEF3C7", text: colors.warning, label: "RETURNED" };
 
-    const date = new Date(item.updatedAt || item.createdAt).toLocaleDateString(
-      "en-IN",
-      {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      },
-    );
+    const date = formatIstDate(item.updatedAt || item.createdAt);
 
     const title = isUpdate
       ? `UPDATE: ${item.updateCategory.replace(/_/g, " ")}`

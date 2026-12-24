@@ -1,3 +1,4 @@
+import { istDateKey } from "../../utils/ist";
 import { useRef, useState } from 'react';
 import { 
   View, 
@@ -53,10 +54,8 @@ export function DateInput({
   };
 
   const isFutureDate = (d: number, m: number, y: number) => {
-    const today = new Date();
-    const inputDate = new Date(y, m - 1, d);
-    today.setHours(0, 0, 0, 0); // Strip time for accurate day comparison
-    return inputDate > today;
+    const input = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    return input > istDateKey();
   };
 
   // --- Strict Input Handlers ---

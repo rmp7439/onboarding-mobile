@@ -1,3 +1,4 @@
+import { formatIstDate } from "../../src/utils/ist";
 import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Image, StyleSheet, Text, View } from "react-native";
@@ -166,17 +167,7 @@ export default function ProfileScreen() {
     }
   };
 
-  const formatDate = (isoString: string) => {
-    if (!isoString) return "N/A";
-    const date = new Date(isoString);
-    return date.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const formatDate = (isoString: string) => formatIstDate(isoString, true);
 
   const handleEditResubmit = async () => {
     if (!profile) return;
